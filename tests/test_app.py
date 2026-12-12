@@ -3,9 +3,10 @@ written by hand, in the same shape the tools return."""
 import pandas as pd
 
 from core.scoring import load_config
-from app import (markdown_safe, metric_label, next_whatif_round, percent, pillar_help, pillar_legend,
-                 profile_help, profile_percents, rank_change, rebalance, report_turns, result_tables,
-                 scope_sections, split_whatif, title, top_change, whatif_legend, whatif_table)
+from app import (cell_display, figures_html, key_figures, markdown_safe, metric_label, next_whatif_round,
+                 percent, pillar_help, pillar_legend, profile_help, profile_percents, rank_change, rebalance,
+                 report_turns, result_tables, scope_sections, split_whatif, table_html, title, top_change,
+                 whatif_legend, whatif_table)
 
 PERIOD = "September 2025 to August 2026"
 
@@ -233,3 +234,51 @@ def test_top_change_says_who_entered_and_who_left():
     assert top_change(base, ranking("BOS", "BGR", "HVN")) == "The top 3 is the same as with the default weights: BOS, BGR, HVN."
     assert top_change(base, ranking("BGR", "HVN", "BOS")).startswith("The same top 3 in a new order: BGR, HVN, BOS")
     assert top_change(base, ranking("BGR", "PWM", "HVN")) == "Top 3 now: BGR, PWM, HVN. In: PWM. Out: BOS."
+
+
+# ---- figures as HTML ----------------------------------------------------------------------
+
+def test_cell_display_follows_the_pdf_rules():
+    assert cell_display(20984982) == "20,984,982" and cell_display(58.66) == "58.7"
+    assert cell_display(None) == "" and cell_display(float("nan")) == ""
+    assert cell_display(True) == "Yes" and cell_display(pd.Series([False])[0]) == "No"  # numpy's bool too
+
+
+def test_table_html_keeps_every_number_as_text_and_lines_the_digits_up():
+    caption, ranking = result_tables("rank_airports", rank_result())[0]
+    html = table_html(caption, ranking)
+    assert '<th class="num">Departing passengers</th>' in html and '<td class="num">20,984,982</td>' in html
+    assert '<span class="bar" style="--bar:75.5%">75.5</span>' in html  # the score: a bar behind its number
+    assert '<span class="badge badge-amber">Congestion</span>' in html  # HVN's missing pillar
+    assert "<th>Name</th>" in html and "<td>Tweed New Haven</td>" in html  # text stays left-aligned
+    compare = table_html("", pd.DataFrame([{"Metric": "Taxi-out", "SFO": 24.7, "SFO percentile": 98}]))
+    assert '<span class="bar" style="--bar:98.0%">98</span>' in compare  # an airport's percentile column too
+    moves = table_html("", pd.DataFrame([{"Move": move} for move in ["▲ 2", "▼ 1", "new", "–"]]))
+    assert '<span class="badge badge-green">▲ 2</span>' in moves and '<span class="badge badge-red">▼ 1</span>' in moves
+    assert '<span class="badge badge-blue">new</span>' in moves and "<td>–</td>" in moves  # no change: plain
+    assert "data-card-title" not in moves  # no caption, no empty title line
+    odd = table_html("a <b>caption</b>", pd.DataFrame([{"Name": "<script>x</script>"}]))
+    assert "<script>" not in odd and "&lt;b&gt;caption" in odd
+
+
+def test_key_figures_come_from_the_last_result_that_has_some():
+    explain = {"period": PERIOD, "profile": "unmet_demand", "airport": {"iata": "SFO"}, "score": 82.1,
+               "national_rank": 6, "of_peer_airports": 228,
+               "pillars": [{"pillar": "congestion", "contribution": 39.6}, {"pillar": "growth", "contribution": 6.6},
+                           {"pillar": "demand_size", "contribution": None}]}
+    calls = [{"name": "rank_airports", "result": rank_result(top=["BOS", "HVN", "PWM"], changes_tried=8,
+                                                             top_unchanged_in=5)},
+             {"name": "explain_score", "result": explain},
+             {"name": "find_airports", "result": {"airports": []}},     # no cards: skipped
+             {"name": "explain_score", "result": {"error": "Unknown airport"}}]
+    heading, cards = key_figures(calls)
+    assert heading == f"Key figures, computed in code · {PERIOD}"
+    assert cards == [("SFO score", "82.1", "Unmet demand profile"), ("National rank", "6", "of 228"),
+                     ("Largest contribution", "39.6", "Congestion")]
+    _, cards = key_figures(calls[:1])
+    assert cards[:2] == [("#1 BOS", "75.5", "score"), ("#2 HVN", "58.7", "score")]
+    assert cards[-1] == ("Top 3 held", "5 of 8", "weight changes")
+    assert key_figures([{"name": "explain_score", "result": {"score": 1}}]) is None  # a shape it does not expect
+    assert key_figures(calls[2:]) is None
+    html = figures_html(heading, cards)
+    assert '<div class="metric-value">75.5<span class="metric-unit">score</span></div>' in html

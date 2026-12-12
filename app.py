@@ -8,6 +8,8 @@ The table functions are plain functions (a tool result in, tables out), tested i
 tests/test_app.py. The Streamlit part runs only through main().
 """
 from datetime import datetime
+from html import escape
+from numbers import Integral, Real
 from pathlib import Path
 
 import pandas as pd
@@ -18,6 +20,7 @@ from agent.agent import ask
 from agent.llm import LLM
 from agent.tools import Toolbox
 from core.metrics import METRICS
+from core.scoring import load_config
 from report import conversation_pdf
 
 TITLE = "Airport Investment Agent"
@@ -295,14 +298,136 @@ def top_change(base: dict, new: dict, n: int = 3) -> str:
     return f"Top {n} now: {', '.join(after)}. In: {', '.join(entered)}. Out: {', '.join(left)}."
 
 
-def styled(table: pd.DataFrame):
-    """Thousands separators, one decimal, and empty cells for missing values."""
-    return table.style.format(thousands=",", precision=1, na_rep="")
-
-
 def markdown_safe(text: str) -> str:
     """Streamlit reads $...$ as a formula. Escape it so '$2 billion' shows as written."""
     return text.replace("$", r"\$")
+
+
+# ---- figures as HTML: data cards, key-figure cards, badges ------------------------------
+# Plain HTML and the CSS in assets/glass.css, after the dashboard look of BoardUI: flat cards,
+# a quiet header row, digits that line up. Every number is text in the page, so it can be
+# selected, copied and found with Cmd+F (st.dataframe draws its cells on a canvas).
+
+SCORE_COLUMNS = {"Score", "Pillar score", "Percentile"} | {title(p) for p in load_config()["pillars"]}  # 0 to 100
+BADGE_COLUMNS = {"Missing data": "amber"}  # text in such a cell is a warning, shown as badges
+MOVE_BADGES = {"▲": "green", "▼": "red", "new": "blue"}  # the What if "Move" column, by its first sign
+
+Card = tuple[str, str, str]  # (label, value, unit) of one key figure, all text
+
+
+def is_missing(value) -> bool:
+    return value is None or (not isinstance(value, str) and pd.isna(value))
+
+
+def is_number(value) -> bool:
+    return isinstance(value, Real) and not pd.api.types.is_bool(value) and not is_missing(value)
+
+
+def cell_display(value) -> str:
+    """A cell as text, by the same rules as the PDF: thousands separators, one decimal, empty when missing."""
+    if is_missing(value):
+        return ""
+    if pd.api.types.is_bool(value):
+        return "Yes" if value else "No"
+    if isinstance(value, Integral):
+        return f"{value:,}"
+    if isinstance(value, Real):
+        return f"{value:,.1f}"
+    return str(value)
+
+
+def numeric_columns(table: pd.DataFrame) -> set[str]:
+    """The columns whose filled cells are all numbers: right-aligned, so the digits line up."""
+    return {column for column in table.columns
+            if (filled := [value for value in table[column] if not is_missing(value)])
+            and all(is_number(value) for value in filled)}
+
+
+def cell_html(column: str, value, numeric: bool) -> str:
+    text = cell_display(value)
+    if column in BADGE_COLUMNS and text:
+        badges = "".join(f'<span class="badge badge-{BADGE_COLUMNS[column]}">{escape(part)}</span>'
+                         for part in text.split(", "))
+        return f"<td>{badges}</td>"
+    if column == "Move":  # '▲ 2' up, '▼ 1' down, 'new', or '–' for no change, which stays plain
+        kind = MOVE_BADGES.get(text) or MOVE_BADGES.get(text[:1])
+        return f'<td><span class="badge badge-{kind}">{escape(text)}</span></td>' if kind else f"<td>{escape(text)}</td>"
+    if (column in SCORE_COLUMNS or column.endswith(" percentile")) and is_number(value):  # "SFO percentile" too
+        # The bar behind the number is only a background: the number itself stays text.
+        width = max(0.0, min(100.0, float(value)))
+        return f'<td class="num"><span class="bar" style="--bar:{width:.1f}%">{escape(text)}</span></td>'
+    if numeric:
+        return f'<td class="num">{escape(text)}</td>'
+    # Cells stay on one line, and the table scrolls sideways; only long text, a metric's name, wraps.
+    return f'<td><span class="long">{escape(text)}</span></td>' if len(text) > 32 else f"<td>{escape(text)}</td>"
+
+
+def table_html(caption: str, table: pd.DataFrame) -> str:
+    """One result table as a data card: the caption, a header row, and every number as text."""
+    numeric = numeric_columns(table)
+    head = "".join(f'<th class="num">{escape(str(c))}</th>' if c in numeric else f"<th>{escape(str(c))}</th>"
+                   for c in table.columns)
+    rows = "".join("<tr>" + "".join(cell_html(column, value, column in numeric)
+                                    for column, value in zip(table.columns, record)) + "</tr>"
+                   for record in table.itertuples(index=False, name=None))
+    heading = f'<div class="data-card-title">{escape(caption)}</div>' if caption else ""
+    return (f'<div class="data-card">{heading}'
+            f'<div class="data-scroll"><table class="data-table"><thead><tr>{head}</tr></thead>'
+            f"<tbody>{rows}</tbody></table></div></div>")
+
+
+def rank_cards(result: dict) -> list[Card]:
+    cards = [(f"#{item['rank']} {item['iata']}", cell_display(item["score"]), "score")
+             for item in result["ranking"][:3]]
+    check = result["sensitivity"]
+    if "top" in check:
+        cards.append(("Top 3 held", f"{check['top_unchanged_in']} of {check['changes_tried']}", "weight changes"))
+    return cards
+
+
+def explain_cards(result: dict) -> list[Card]:
+    cards = [(f"{result['airport']['iata']} score", cell_display(result["score"]), f"{title(result['profile'])} profile"),
+             ("National rank", f"{result['national_rank']}", f"of {result['of_peer_airports']}")]
+    counted = [pillar for pillar in result["pillars"] if is_number(pillar["contribution"])]
+    if counted:
+        top = max(counted, key=lambda pillar: pillar["contribution"])
+        cards.append(("Largest contribution", cell_display(top["contribution"]), title(top["pillar"])))
+    return cards
+
+
+def route_cards(result: dict) -> list[Card]:
+    first = result["shares"][0]["threshold_miles"]  # the main definition, 4,000 km
+    return [(f"{share['service'].capitalize()} flights", cell_display(share["long_haul_flights_pct"]),
+             f"% long-haul, over {first:,.0f} mi")
+            for share in result["shares"] if share["threshold_miles"] == first]
+
+
+CARD_BUILDERS = {"rank_airports": rank_cards, "explain_score": explain_cards,
+                 "route_distance_breakdown": route_cards}
+
+
+def key_figures(tool_calls: list[dict]) -> tuple[str, list[Card]] | None:
+    """The headline figures of an answer, from its last tool result that has some: shown above the
+    tables as cards. They are the tool's numbers, never the model's. None when no result has any."""
+    for call in reversed(tool_calls):
+        result = call["result"]
+        if "error" in result or call["name"] not in CARD_BUILDERS:
+            continue
+        try:
+            cards = CARD_BUILDERS[call["name"]](result)
+        except (KeyError, TypeError, ValueError, IndexError):  # a shape the cards do not expect
+            continue
+        if cards:
+            period = result.get("period")
+            return (f"Key figures, computed in code{f' · {period}' if period else ''}", cards)
+    return None
+
+
+def figures_html(heading: str, cards: list[Card]) -> str:
+    items = "".join(f'<div class="metric-card"><div class="metric-label">{escape(label)}</div>'
+                    f'<div class="metric-value">{escape(value)}<span class="metric-unit">{escape(unit)}</span></div></div>'
+                    for label, value, unit in cards)
+    return f'<div class="figures"><div class="figures-title">{escape(heading)}</div><div class="metric-row">{items}</div></div>'
 
 
 # ---- the Streamlit app ----------------------------------------------------------------
@@ -339,13 +464,15 @@ def show_tool_calls(tool_calls: list[dict]) -> None:
                 st.json(result, expanded=False)
                 continue
             for caption, table in tables:
-                st.caption(caption)
-                st.dataframe(styled(table), hide_index=True)
+                st.html(table_html(caption, table))
 
 
 def show_content(turn: dict) -> None:
     st.markdown(markdown_safe(turn["text"]))
     if turn["role"] == "assistant" and turn["tool_calls"]:
+        figures = key_figures(turn["tool_calls"])
+        if figures:
+            st.html(figures_html(*figures))
         if not turn["unverified"]:
             st.badge("Number check passed", icon=":material/verified:", color="green",
                      help="Every number in this answer appears in the tool results below.")
@@ -456,12 +583,12 @@ def whatif_dialog(toolbox: Toolbox, round_: int) -> None:
         st.warning(new["error"])
         return
     st.caption(WHATIF_ILLUSTRATION)
-    st.markdown(f"**{top_change(base, new)}**")  # short, so the table's toolbar above it hides nothing
+    st.markdown(f"**{top_change(base, new)}**")
     main, details = split_whatif(whatif_table(base, new))
-    st.dataframe(styled(main), hide_index=True)
+    st.html(table_html("", main))  # a data card, as under the answers: every number is text
     st.caption(whatif_legend(toolbox.peer_threshold))
     with st.expander("Show the pillar scores", icon=":material/table_view:"):
-        st.dataframe(styled(details), hide_index=True)
+        st.html(table_html("", details))
         st.caption(pillar_legend(toolbox.peer_count, toolbox.peer_threshold))
 
 
