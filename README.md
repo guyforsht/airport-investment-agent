@@ -96,48 +96,11 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method
 - **Long-haul has two definitions.** One is 4,000 km (2,485 miles), the other 3,000 miles. Passenger flights are split from all-cargo flights, which changes the Anchorage answer a lot: 41.1% of all departures are long-haul, but only 9.5% of passenger flights.
 - **Route data without an API.** The BTS publishes route distances only through a web form, so the code submits the form itself. It stops with a clear message if the form changes.
 
-## How I tested it (evals)
+## How I tested it
 
-**Unit tests:** 93, run with `pytest`. They cover:
-- the ingest parsing and checks;
-- the metrics and the score;
-- the tools, including that every result is valid JSON;
-- the number check;
-- the agent loop, with a scripted fake model;
-- the UI's tables, the "What if" weights and the PDF report;
-- the eval checks themselves.
-
-**Evals:** [evals/cases.yaml](evals/cases.yaml) holds 13 conversations, 15 questions in all:
-- the four from the brief, and two follow-ups;
-- two new questions in scope;
-- an ambiguous one ("Portland": Maine or Oregon);
-- "are there delays at SFO right now?";
-- two without data (gate counts, a 2030 forecast);
-- a negative weight, and a general-knowledge question;
-- an unrelated request.
-
-Each question has hard checks, which fail it:
-- the expected tool with the expected arguments;
-- words the answer must contain;
-- every number passes the number check.
-
-Soft measures are only reported: extra tool calls, model calls, the numbers sent back for a fix, and time. The checks are deterministic, with no model acting as judge.
-
-**What the evals found.** Two runs before and two after a fix (28 questions on each side):
-
-| | Before | After |
-|---|---|---|
-| Questions passed | 28 / 28 | 28 / 28 |
-| Unneeded `find_airports` calls | 4 | 0 |
-| Answers the number check sent back | 13 | 5 |
-| Model calls | 86 | 78 |
-| Total time | 12.7 min | 10.6 min |
-
-- **The number check:** nearly all of its false alarms came from one cause, "the latest 12 months". No tool result contained a 12, so the period in every result now says "(12 months)".
-- **`find_airports`:** the tool's description invited needless lookups, and was rewritten.
-- **What the check still sends back** are real catches, such as a weight the model computed itself.
-
-Each run's results, answers included, are saved in `evals/results/`: the two `baseline` files are the runs before the fix, `after_fix` holds the two runs after it, and `fog_before` the three runs of the runway-name case (all passed, so the prompt was left as it was). `prompt_tables` is the run after the prompt's table rules (11 of 13: it showed that Gemini can call a tool even when told not to), and `answer_now` the runs after the fix (13 of 13, and the negative-weight case 3 of 3).
+- **93 unit tests** (`pytest`, no model needed): ingest, metrics, scoring, tools, the number check, the agent loop with a scripted model, and the UI.
+- **Evals:** [evals/cases.yaml](evals/cases.yaml) holds 13 conversations: the four questions from the brief with follow-ups, and ambiguous, no-data, "right now", off-topic and rule-breaking requests. Each answer must call the expected tool, contain the expected words and pass the number check. The checks are deterministic, with no model as judge.
+- **What they changed:** one fix the evals pointed to cut the answers the number check sent back from 13 to 5, and needless lookups from 4 to 0, with 28 of 28 questions passing before and after. The latest run passes 13 of 13. Every run is saved in `evals/results/`.
 
 ## Limitations and what I'd do with more time
 
@@ -152,16 +115,4 @@ Each run's results, answers included, are saved in `evals/results/`: the two `ba
 
 ## AI usage
 
-I built this with Claude Code as a pair programmer, working stage by stage: data, scoring, agent, UI, evals, documents.
-- **Decisions:** I set the scope and approved each decision before it was built, and kept a log of each one with its reason and its cost.
-- **Review:** I read each stage, ran it locally in PyCharm, and reviewed it with Gemini as a second reader.
-
-What was verified, and how:
-- **Data:**
-  - The two T-100 downloads were checked against each other: they agree within 0.03%.
-  - T-100 was checked against published 2025 figures for ANC and SNA: within 0.5% and 2.3%.
-- **Rankings:** checked for face validity. Congested hubs rank near the top (SFO is 6th of 228 on unmet demand), and the reasons behind each result were read in the score breakdown.
-- **The agent:** tested live in the terminal and in the browser, and with the eval set before and after each change.
-- **Review:** one review point of mine, whether a runway name like "28L" would trip the number check, became an eval case and a test.
-
-Inside the product, the model's role is limited to understanding the question, choosing the tools and explaining the results. It never computes numbers. See "Where and how AI is used" in [docs/DESIGN.md](docs/DESIGN.md).
+I built this with Claude Code as a pair programmer, stage by stage. I set the scope and approved each decision before it was built, ran each stage locally, and reviewed it with Gemini as a second reader. The data was checked against published figures (within 0.5% and 2.3% for ANC and SNA), and the agent against the eval set before and after each change.
