@@ -33,10 +33,9 @@ flowchart LR
     class LLM model
 ```
 
-The model (highlighted) is the only part that is not deterministic. Every figure it quotes comes from the tools, which run plain Python over a local snapshot.
+The model (highlighted) is the only part that is not deterministic.
 
 - **Data:** four public sources, pulled by code with one command into one SQLite file. Every metric covers the same twelve months, September 2025 to August 2026, the latest the BTS has published.
-- **No live data, on purpose:** an expansion is a decision over decades. A live feed, or a single month, would let one storm move the ranking.
 - **One agent, three callers:** the Streamlit chat, the terminal chat and the evals all call the same `ask()`.
 
 What happens when a question is asked:
@@ -101,7 +100,7 @@ flowchart LR
 | `expansion` | 0.25 | 0.25 | 0.25 | 0.25 | strong candidates for expansion |
 | `unmet_demand` | 0 | 0.2 | 0.4 | 0.4 | unmet demand |
 
-Unmet demand cannot be observed: a passenger who found no seat leaves no record. So that profile weighs the signs of it and leaves out size, since a small airport can be just as constrained. The user can change the weights from the chat, or set their own view in the "What if" window: four sliders that always add up to 100%, and the ranking redone in code at every move, with no model call, each airport's move shown against the default weights. The code rejects unknown pillars and negative weights, and rescales the weights to sum to 1, whatever the model sends.
+Unmet demand cannot be observed: a passenger who found no seat leaves no record. So that profile weighs the signs of it and leaves out size, since a small airport can be just as constrained. The user can change the weights from the chat, or try their own in the "What if" window. The code rejects unknown pillars and negative weights, and rescales the weights to sum to 1, whatever the model sends.
 
 - **Missing data is never filled with zero.** The pillar is dropped for that airport, the other weights are rescaled, and the airport is flagged low-confidence. 13 of the 228 peers have no On-Time data, so no congestion pillar.
 - **Sensitivity:** every ranking is rerun with each weight moved 10 points up and down, and the answer says which airports stay in the top three. In New England, BOS and BGR hold in all 8 variations while third place moves.
@@ -132,7 +131,7 @@ Unmet demand cannot be observed: a passenger who found no seat leaves no record.
 - **A bad tool call** returns an error that the model can read and correct.
 - **At most 6 model calls** per question, and 3 more for the one rewrite. The last call carries a note to answer from the results so far, so a question that needs many lookups still gets an answer.
 
-**Evals:** 13 conversations with deterministic checks measured each change. The fixes they led to cut needless `find_airports` calls from 4 to 0, and cut answers needing a number rewrite from 13 to 5, over 28 questions on each side.
+**Evals:** 13 conversations with deterministic checks measured each change; the README gives what they found.
 
 ## Key trade-offs
 
@@ -149,12 +148,10 @@ Unmet demand cannot be observed: a passenger who found no seat leaves no record.
 
 ## Uncertainty, and how it is shown
 
-- **Weights are a judgment:** the sensitivity check shows which ranks survive other reasonable weights.
-- **Coverage gaps:** an airport missing a pillar is flagged low-confidence, and the missing pillar is named.
 - **Data differences:** T-100 runs 0.5% to 2.3% below airports' own counts in the checks made. In August 2026 the BTS changed Palm Beach's code from PBI to DJT in some tables only; the code counts both as DJT.
 - **The model varies** between runs in how many tools it calls. The rankings and figures do not vary, because code computes them.
 
-Each answer states its period, its sources and the limits that matter for it. The sidebar states the scope, in sections that open on demand, and the PDF report of a conversation carries the same scope with the answers.
+Rankings carry the sensitivity check and the low-confidence flags described under the scoring method. Each answer states its period, its sources and the limits that matter for it. The sidebar states the scope, in sections that open on demand, and the PDF report of a conversation carries the same scope with the answers.
 
 ## Voice: the plan
 

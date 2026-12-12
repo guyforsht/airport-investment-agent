@@ -84,8 +84,6 @@ user ──► app.py or cli.py ──► agent/agent.py: ask() ◄──► Gem
 | `evals/` | test conversations with expected behavior, and the script that runs them |
 | `tests/` | unit tests |
 
-The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method, the trade-offs, where AI is used, and the assumptions.
-
 ## How I tested it
 
 - **93 unit tests** (`pytest`, no model needed): ingest, metrics, scoring, tools, the number check, the agent loop with a scripted model, and the UI.
@@ -94,13 +92,10 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method
 
 ## Limitations and what I'd do with more time
 
-- **Not in the data:** revenue, construction cost, gates and terminal area. The score is a proxy for demand pressure.
-- **Congestion data covers only the large US airlines, domestic flights.** 13 of the 228 peer airports have no congestion pillar, and they are flagged.
+- **The limits of the data and the method**, and what each one costs, are in the trade-offs table of [docs/DESIGN.md](docs/DESIGN.md).
 - **The snapshot ages.** Every answer states its period. Next step: a scheduled refresh.
-- **The route-data form can change** without notice. The build would stop with a message.
-- **Answers take about 20 seconds**, up to a minute, on the free tier, and the model sometimes makes more tool calls than needed.
 - **Conversation memory lasts one session.** Next step: save conversations per user, and trim long ones.
-- **Voice is planned, not built:** speaking a question, hearing the answer, and what a real-time phone agent would change. The first step was tested (Gemini transcribed a spoken question word for word in 5.6 seconds). See "Voice: the plan" in [docs/DESIGN.md](docs/DESIGN.md).
+- **Voice is planned, not built:** three steps, the first one tested. See "Voice: the plan" in [docs/DESIGN.md](docs/DESIGN.md).
 - **Not done:** retrieval over airport master plans to explain the "why" behind physical constraints.
 
 ## AI usage
