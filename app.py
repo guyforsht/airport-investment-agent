@@ -190,12 +190,104 @@ def whatif_table(base: dict, new: dict, top_n: int = 10) -> pd.DataFrame:
     } for item in new["ranking"][:top_n]])
 
 
+WHATIF_MAIN = ["Rank", "Move", "Airport", "Name", "Score"]  # what the What if window shows first
+
+
+def split_whatif(table: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The What if table in two: the five columns that say who moved, and the pillar scores behind
+    them, which the window folds away so the first view is not a wall of numbers."""
+    details = ["Airport"] + [column for column in table.columns if column not in WHATIF_MAIN + ["State"]]
+    return table[WHATIF_MAIN], table[details]
+
+
+PROFILE_USE = {"expansion": "strong candidates for expansion", "unmet_demand": "unmet demand"}
+
+WHATIF_ILLUSTRATION = ("**For illustration.** The table shows how a change in the weights can move the ranking; "
+                       "it is not a recommendation. Before drawing a conclusion about an airport, ask the agent: "
+                       "its answer brings together the score, the metrics behind it, the sensitivity check and "
+                       "the limits of the data.")
+
+WHATIF_NOTE = ("Changing the default weights changes the scores, and can change the ranking: the result shows "
+               "your view, not the default method. The chat keeps the default weights; to use others there, "
+               "ask in words, for example \"give congestion 50%\".")
+
+
+def whatif_intro(period: str) -> str:
+    """What the What if window does and what it gives: at its top."""
+    return ("**Weigh the score by your own view.** The investment score adds up four pillars: demand size, "
+            "growth, capacity pressure and congestion. The default weights are one view of what matters: one "
+            "investor may care most about how full the airport is today, another about congestion. Set the "
+            "weights to yours, and the ranking is recomputed at once, in code, from the same "
+            f"{period} of data the agent uses, with no model call.")
+
+
+def pillar_help(config: dict, pillar: str) -> str:
+    """What a pillar measures, from the metrics it is built of: the tooltip of its slider."""
+    labels = [METRICS[name][0] for name in config["pillars"][pillar]]
+    return f"Measures: {'; '.join(labels)}. Higher values mean more pressure."
+
+
+def profile_help(config: dict) -> str:
+    """Each profile's default weights, and the questions it is for: the tooltip of 'Default weights'."""
+    lines = []
+    for profile, weights in config["profiles"].items():
+        use = f" (for questions about {PROFILE_USE[profile]})" if profile in PROFILE_USE else ""
+        shares = ", ".join(f"{title(pillar)} {percent(weight)}%" for pillar, weight in weights.items())
+        lines.append(f"**{title(profile)}**{use}: {shares}.")
+    return "  \n".join(lines)
+
+
+def profile_percents(config: dict, profile: str) -> dict[str, int]:
+    """A profile's default weights in whole percent, in the order of the pillars. They add up to 100."""
+    return {pillar: percent(config["profiles"][profile][pillar]) for pillar in config["pillars"]}
+
+
+def rebalance(weights: dict[str, int], changed: str) -> dict[str, int]:
+    """Keep the weights at 100% after one of them moved: the others share what is left, in proportion
+    to their current weights (equally, if they are all 0). Whole percent, so the remainder after
+    rounding down goes to the largest fractions, and the total is exactly 100."""
+    others = [pillar for pillar in weights if pillar != changed]
+    left = 100 - weights[changed]
+    current = sum(weights[pillar] for pillar in others)
+    exact = {pillar: left * weights[pillar] / current if current else left / len(others) for pillar in others}
+    result = {pillar: int(exact[pillar]) for pillar in others}
+    remainder = left - sum(result.values())
+    for pillar in sorted(others, key=lambda pillar: exact[pillar] - result[pillar], reverse=True)[:remainder]:
+        result[pillar] += 1
+    return {pillar: weights[changed] if pillar == changed else result[pillar] for pillar in weights}
+
+
+def whatif_legend(peer_threshold: int) -> str:
+    """How to read the What if table: under it."""
+    return (f"**How to read the table.** The top 10 airports in the area with at least {peer_threshold:,} "
+            "departing passengers. **Score:** 0 to 100, the pillar scores counted by your weights. "
+            "**Move:** places gained (▲) or lost (▼) against the default weights.")
+
+
+def pillar_legend(peer_count: int, peer_threshold: int) -> str:
+    """How to read the folded pillar scores."""
+    return ("**A pillar's score:** the airport's average percentile on the pillar's metrics, against the "
+            f"{peer_count} US airports with at least {peer_threshold:,} departing passengers: 100 is the most "
+            "pressure of them all, 50 the middle. "
+            "**Missing data:** no data for that pillar, so it is left out and the other pillars count more.")
+
+
+def next_whatif_round(state) -> int:
+    """Count the openings of the What if window. The count goes into every widget key in it, so
+    each opening draws new widgets that start from "All US" and the profile's own weights.
+    Why: Streamlit keeps a keyed widget's value while every run draws it, and closing a dialog
+    starts no run, so the same keys reopened the window with old values. Deleting the old values
+    is not enough: the browser keeps showing them, while the code computes with the defaults."""
+    state["whatif_round"] = state.get("whatif_round", 0) + 1
+    return state["whatif_round"]
+
+
 def top_change(base: dict, new: dict, n: int = 3) -> str:
     """One line on what the user's weights did to the top n."""
     before = [item["iata"] for item in base["ranking"][:n]]
     after = [item["iata"] for item in new["ranking"][:n]]
     if before == after:
-        return f"The top {n} is the same as with the profile's weights: {', '.join(after)}."
+        return f"The top {n} is the same as with the default weights: {', '.join(after)}."
     entered = [code for code in after if code not in before]
     if not entered:
         return f"The same top {n} in a new order: {', '.join(after)} (was {', '.join(before)})."
@@ -306,39 +398,71 @@ def report_turns(turns: list[dict]) -> list[dict]:
     return out
 
 
+def set_whatif_weights(key: str, weights: dict[str, int]) -> None:
+    for pillar, weight in weights.items():
+        st.session_state[f"{key}{pillar}"] = weight
+
+
+def on_whatif_profile(key: str, config: dict) -> None:
+    """A profile chosen, or Reset pressed: the sliders go back to that profile's default weights."""
+    set_whatif_weights(key, profile_percents(config, st.session_state[f"{key}profile"]))
+
+
+def on_whatif_slider(key: str, pillars: list[str], changed: str) -> None:
+    """One slider moved: move the others so the four still add up to 100%. Runs before the window
+    is drawn again, so the sliders show the new values."""
+    weights = rebalance({pillar: st.session_state[f"{key}{pillar}"] for pillar in pillars}, changed)
+    set_whatif_weights(key, {pillar: weight for pillar, weight in weights.items() if pillar != changed})
+
+
 @st.dialog("What if: change the weights", width="large", icon=":material/tune:")
-def whatif_dialog(toolbox: Toolbox) -> None:
-    """Sliders over the score's weights, and the ranking redone in code at every move: no model call,
-    so it is instant and every number comes from the code. It is apart from the chat on purpose:
-    the chat's answers keep the weights the user asked for there."""
+def whatif_dialog(toolbox: Toolbox, round_: int) -> None:
+    """The investor's own weights, and the ranking redone in code at every move: no model call, so it is
+    instant and every number comes from the code. It is apart from the chat on purpose: the chat keeps
+    the default weights, or the ones the user asks for there in words."""
+    key = f"whatif{round_}_"  # new keys at each opening (next_whatif_round); moves inside keep the same round
     config = toolbox.config
+    pillars = list(config["pillars"])
+    st.markdown(whatif_intro(toolbox.period))
+    st.info(WHATIF_NOTE, icon=":material/info:")
+
     regions = [None] + list(config["regions"])  # None: every US airport in the peer set
     left, right = st.columns(2)
-    region = left.selectbox("Airports", regions, key="whatif_region",
+    region = left.selectbox("Airports", regions, key=f"{key}region",
                             format_func=lambda r: "All US" if r is None else r.replace("_", " ").title())
     states = right.multiselect("Or these states", sorted(toolbox.metrics["state"].dropna().unique()),
-                               key="whatif_states", placeholder="For example TX and CA")
-    profile = st.radio("Start from", list(config["profiles"]), format_func=title, horizontal=True,
-                       key="whatif_profile")
-    defaults = config["profiles"][profile]
-    columns = st.columns(len(config["pillars"]))
-    chosen = {pillar: column.slider(title(pillar), 0, 100, int(round(defaults[pillar] * 100)), step=5,
-                                    format="%d%%", key=f"whatif_{profile}_{pillar}")  # a key per profile: switching resets
-              for column, pillar in zip(columns, config["pillars"])}
+                               key=f"{key}states", placeholder="For example TX and CA")
+    profile = st.radio("Default weights", list(config["profiles"]), format_func=title, horizontal=True,
+                       key=f"{key}profile", help=profile_help(config),
+                       on_change=on_whatif_profile, args=(key, config))
+    for pillar, weight in profile_percents(config, profile).items():
+        st.session_state.setdefault(f"{key}{pillar}", weight)  # the first draw of this opening: the defaults
+
+    st.markdown("**Your weights.** They always add up to 100%: moving one shares the difference among the "
+                "others, in proportion. Hover over a name to see what it measures.")
+    columns = st.columns(len(pillars))
+    chosen = {pillar: column.slider(title(pillar), 0, 100, step=1, format="%d%%", key=f"{key}{pillar}",
+                                    help=pillar_help(config, pillar),
+                                    on_change=on_whatif_slider, args=(key, pillars, pillar))
+              for column, pillar in zip(columns, pillars)}
+    st.button("Reset to the default weights", icon=":material/restart_alt:",
+              on_click=on_whatif_profile, args=(key, config))
 
     where = {"states": states} if states else ({"region": region} if region else {})
     base = toolbox.call("rank_airports", {**where, "profile": profile, "top_n": 30})
     new = toolbox.call("rank_airports", {**where, "profile": profile, "top_n": 30,
                                          "weights": {pillar: weight / 100 for pillar, weight in chosen.items()}})
-    if "error" in new:  # all weights at 0, or no airport in the chosen states
+    if "error" in new:  # no airport in the chosen states
         st.warning(new["error"])
         return
-    used = ", ".join(f"{title(pillar)} {percent(weight)}%" for pillar, weight in new["weights_used"].items())
-    st.caption(f"Weights used, scaled to add up to 100%: {used}. Period {new['period']}. "
-               "Computed in code, with no model call.")
-    st.markdown(f"**{top_change(base, new)}** The Move column compares each airport with the "
-                f"{title(profile).lower()} profile's own weights.")
-    st.dataframe(styled(whatif_table(base, new)), hide_index=True)
+    st.caption(WHATIF_ILLUSTRATION)
+    st.markdown(f"**{top_change(base, new)}**")  # short, so the table's toolbar above it hides nothing
+    main, details = split_whatif(whatif_table(base, new))
+    st.dataframe(styled(main), hide_index=True)
+    st.caption(whatif_legend(toolbox.peer_threshold))
+    with st.expander("Show the pillar scores", icon=":material/table_view:"):
+        st.dataframe(styled(details), hide_index=True)
+        st.caption(pillar_legend(toolbox.peer_count, toolbox.peer_threshold))
 
 
 def show_sidebar(toolbox: Toolbox, llm: LLM) -> None:
@@ -351,7 +475,7 @@ def show_sidebar(toolbox: Toolbox, llm: LLM) -> None:
 
         st.subheader("Explore")
         if st.button("What if: change the weights", icon=":material/tune:", width="stretch"):
-            whatif_dialog(toolbox)
+            whatif_dialog(toolbox, next_whatif_round(st.session_state))  # a fresh window every time
 
         st.subheader("This conversation")
         turns = st.session_state.turns

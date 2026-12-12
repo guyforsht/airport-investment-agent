@@ -12,15 +12,6 @@ __pycache__/
 data/*
 !data/airports.db
 
-# Local working notes, not part of the submission
-ANALYSIS.md
-PLAN.md
-DECISIONS.md
-ASSIGNMENT.md
-.run/
-templates/
-project_map.html
-
 # Editor and OS
 .idea/
 .DS_Store

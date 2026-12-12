@@ -2,8 +2,10 @@
 written by hand, in the same shape the tools return."""
 import pandas as pd
 
-from app import (markdown_safe, metric_label, percent, rank_change, report_turns, result_tables,
-                 scope_sections, title, top_change, whatif_table)
+from core.scoring import load_config
+from app import (markdown_safe, metric_label, next_whatif_round, percent, pillar_help, pillar_legend,
+                 profile_help, profile_percents, rank_change, rebalance, report_turns, result_tables,
+                 scope_sections, split_whatif, title, top_change, whatif_legend, whatif_table)
 
 PERIOD = "September 2025 to August 2026"
 
@@ -180,8 +182,54 @@ def test_whatif_table_shows_each_move_against_the_profile_weights():
     assert table.loc[1, "Missing data"] == "Congestion" and pd.isna(table.loc[1, "Congestion"])
 
 
+def test_each_opening_of_the_whatif_window_gets_a_new_round():
+    state = {"history": ["kept"], "turns": ["kept"]}
+    assert next_whatif_round(state) == 1 and next_whatif_round(state) == 2  # new widget keys each time
+    assert state["history"] == ["kept"] and state["turns"] == ["kept"]  # the conversation is untouched
+
+
+def test_the_whatif_window_says_what_each_pillar_and_profile_is():
+    config = load_config()
+    assert pillar_help(config, "congestion").startswith("Measures: Average taxi-out time")
+    assert "NAS delay per arriving flight" in pillar_help(config, "congestion")
+    help_text = profile_help(config)
+    assert "**Expansion** (for questions about strong candidates for expansion): Demand size 25%, Growth 25%" in help_text
+    assert "**Unmet demand** (for questions about unmet demand): Demand size 0%, Growth 20%" in help_text
+    assert "100,000 departing passengers" in whatif_legend(100_000)
+    assert "the 228 US airports with at least 100,000" in pillar_legend(228, 100_000)
+
+
+def test_the_whatif_table_shows_five_columns_and_folds_the_pillar_scores():
+    main, details = split_whatif(whatif_table(ranking("BOS", "BGR"), ranking("BGR", "BOS")))
+    assert list(main.columns) == ["Rank", "Move", "Airport", "Name", "Score"]
+    assert details.columns[0] == "Airport" and "Congestion" in details.columns
+    assert details.columns[-1] == "Missing data" and "Score" not in details.columns
+
+
+def test_the_default_weights_of_each_profile_add_up_to_100():
+    config = load_config()
+    assert profile_percents(config, "expansion") == {"demand_size": 25, "growth": 25,
+                                                     "capacity_pressure": 25, "congestion": 25}
+    assert profile_percents(config, "unmet_demand") == {"demand_size": 0, "growth": 20,
+                                                        "capacity_pressure": 40, "congestion": 40}
+
+
+def test_rebalance_keeps_the_weights_at_100_in_proportion():
+    # growth moved from 25 to 50: the other three share the 50 left, equally since they were equal
+    assert rebalance({"size": 25, "growth": 50, "capacity": 25, "congestion": 25}, "growth") == \
+        {"size": 17, "growth": 50, "capacity": 17, "congestion": 16}
+    # size moved from 0 to 20: the others keep their 20:40:40 ratio in the 80 left
+    assert rebalance({"size": 20, "growth": 20, "capacity": 40, "congestion": 40}, "size") == \
+        {"size": 20, "growth": 16, "capacity": 32, "congestion": 32}
+    # the others were all 0 (size was at 100): they share what is left equally
+    assert rebalance({"size": 60, "growth": 0, "capacity": 0, "congestion": 0}, "size") == \
+        {"size": 60, "growth": 14, "capacity": 13, "congestion": 13}
+    assert rebalance({"size": 100, "growth": 30, "capacity": 30, "congestion": 40}, "size") == \
+        {"size": 100, "growth": 0, "capacity": 0, "congestion": 0}
+
+
 def test_top_change_says_who_entered_and_who_left():
     base = ranking("BOS", "BGR", "HVN", "PWM")
-    assert top_change(base, ranking("BOS", "BGR", "HVN")) == "The top 3 is the same as with the profile's weights: BOS, BGR, HVN."
+    assert top_change(base, ranking("BOS", "BGR", "HVN")) == "The top 3 is the same as with the default weights: BOS, BGR, HVN."
     assert top_change(base, ranking("BGR", "HVN", "BOS")).startswith("The same top 3 in a new order: BGR, HVN, BOS")
     assert top_change(base, ranking("BGR", "PWM", "HVN")) == "Top 3 now: BGR, PWM, HVN. In: PWM. Out: BOS."

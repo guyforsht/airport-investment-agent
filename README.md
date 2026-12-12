@@ -15,13 +15,13 @@ and follow-ups such as "What if growth counted twice as much?" or "And how does 
 
 Each answer gives the direct answer first, then the supporting figures, then the assumptions and limits that matter for it. Rankings come with the pillar that drives each score, a sensitivity check (which airports stay in the top three when the weights move), and low-confidence flags where data is missing. Under each answer, a folded section shows the tool calls and the tables they returned, so every figure can be traced to the code that computed it. The whole conversation can be downloaded as a PDF for a client: the scope and assumptions, each answer, its number check and the data tables behind it.
 
-To see what the weights do, the "What if" window in the sidebar has a slider for each pillar. The ranking is redone in code at every move, with no model call, and each airport's move is shown against the profile's own weights.
+To weigh the score by their own view, an investor can open the "What if" window in the sidebar: a slider for each pillar, always adding up to 100%. The ranking is redone in code at every move, with no model call, and each airport's move is shown against the default weights. The chat keeps the default weights.
 
 Every number in an answer is computed by code and checked by code: the model chooses what to compute and explains it, but never does the arithmetic.
 
 ## How to run
 
-You need Python 3.13 (the versions in `requirements.txt` are pinned to it) and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). The commands are for macOS or Linux, from the project folder.
+You need Python 3.13, which the project was tested on (the pinned packages in `requirements.txt` need at least 3.12), and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). The commands are for macOS or Linux, from the project folder.
 
 ```bash
 python3 -m venv .venv
@@ -29,6 +29,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # then put your key in LLM_API_KEY
 ```
+
+On Windows, activate with `.venv\Scripts\activate` and copy with `copy .env.example .env`.
 
 **Chat in the browser:**
 
@@ -85,7 +87,7 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method
 ## Key decisions and trade-offs
 
 - **Code computes, the model explains.** Scores, rankings and comparisons come from deterministic Python behind six tools. The model picks tools and explains. A check in code rejects any number in the answer that no tool returned; the model gets one chance to fix it, then the answer carries a warning.
-- **The score is a proxy.** Revenue and construction cost have no uniform public source, so the score measures demand pressure on existing capacity. It has four pillars: demand size, growth, capacity pressure and congestion. Each metric is a percentile against 228 US airports with at least 100,000 departing passengers. There are two weight profiles, `expansion` and `unmet_demand`, and the user can change the weights from the chat.
+- **The score is a proxy.** Revenue and construction cost have no uniform public source, so the score measures demand pressure on existing capacity. It has four pillars: demand size, growth, capacity pressure and congestion. Each metric is a percentile against 228 US airports with at least 100,000 departing passengers. There are two weight profiles, `expansion` and `unmet_demand`. The user can change the weights from the chat, or try their own in the "What if" window.
 - **Twelve months of history, no live data.** An expansion is a decision over decades. A live feed, or a single month, would let one storm move the ranking.
 - **Missing data is flagged, never filled.** An airport without On-Time data loses its congestion pillar, the other weights are rescaled, and the answer flags it as low-confidence.
 - **Congestion is measured where it belongs to the airport.** Taxi-out is measured April to October, to leave out de-icing. NAS delay per arrival is used. Departure delays are left out of the score, because most are caused by airlines.
@@ -94,13 +96,13 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method
 
 ## How I tested it (evals)
 
-**Unit tests:** 67, run with `pytest`. They cover:
+**Unit tests:** 82, run with `pytest`. They cover:
 - the ingest parsing and checks;
 - the metrics and the score;
 - the tools, including that every result is valid JSON;
 - the number check;
 - the agent loop, with a scripted fake model;
-- the UI's tables;
+- the UI's tables, the "What if" weights and the PDF report;
 - the eval checks themselves.
 
 **Evals:** [evals/cases.yaml](evals/cases.yaml) holds 13 conversations, 15 questions in all:
@@ -133,7 +135,7 @@ Soft measures are only reported: extra tool calls, model calls, the numbers sent
 - **`find_airports`:** the tool's description invited needless lookups, and was rewritten.
 - **What the check still sends back** are real catches, such as a weight the model computed itself.
 
-Each run's results, answers included, are saved in `evals/results/`.
+Each run's results, answers included, are saved in `evals/results/`: the two `baseline` files are the runs before the fix, `after_fix` holds the two runs after it, and `fog_before` the three runs of the runway-name case (all passed, so the prompt was left as it was).
 
 ## Limitations and what I'd do with more time
 

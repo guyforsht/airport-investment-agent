@@ -101,7 +101,7 @@ flowchart LR
 | `expansion` | 0.25 | 0.25 | 0.25 | 0.25 | strong candidates for expansion |
 | `unmet_demand` | 0 | 0.2 | 0.4 | 0.4 | unmet demand |
 
-Unmet demand cannot be observed: a passenger who found no seat leaves no record. So that profile weighs the signs of it and leaves out size, since a small airport can be just as constrained. The user can change the weights from the chat, or try them in the "What if" window: four sliders, and the ranking redone in code at every move, with no model call, each airport's move shown against the profile's own weights. The code rejects unknown pillars and negative weights, and rescales the weights to sum to 1, whatever the model sends.
+Unmet demand cannot be observed: a passenger who found no seat leaves no record. So that profile weighs the signs of it and leaves out size, since a small airport can be just as constrained. The user can change the weights from the chat, or set their own view in the "What if" window: four sliders that always add up to 100%, and the ranking redone in code at every move, with no model call, each airport's move shown against the default weights. The code rejects unknown pillars and negative weights, and rescales the weights to sum to 1, whatever the model sends.
 
 - **Missing data is never filled with zero.** The pillar is dropped for that airport, the other weights are rescaled, and the airport is flagged low-confidence. 13 of the 228 peers have no On-Time data, so no congestion pillar.
 - **Sensitivity:** every ranking is rerun with each weight moved 10 points up and down, and the answer says which airports stay in the top three. In New England, BOS and BGR hold in all 8 variations while third place moves.
@@ -130,7 +130,7 @@ Unmet demand cannot be observed: a passenger who found no seat leaves no record.
 - **The number check:** every number in the answer must round from a number in a tool result. "26.5 million" passes for 26,498,215; "31" does not. The model gets one rewrite, then the answer carries a warning that names the numbers.
 - **Weights** are validated in code.
 - **A bad tool call** returns an error that the model can read and correct.
-- **At most 6 model calls** per question.
+- **At most 6 model calls** per question, and 3 more for the one rewrite.
 
 **Evals:** 13 conversations with deterministic checks measured each change. The fixes they led to cut needless `find_airports` calls from 4 to 0, and cut answers needing a number rewrite from 13 to 5, over 28 questions on each side.
 

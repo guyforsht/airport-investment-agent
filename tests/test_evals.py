@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from agent.agent import CHECK_NOTE, FIX_REQUEST, OUT_OF_CALLS
+from agent.agent import FIX_REQUEST, OUT_OF_CALLS
 from agent.tools import Toolbox
 from evals.run_evals import called_with, check_turn, load_cases, matches, measures, summary
 
