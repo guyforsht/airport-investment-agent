@@ -142,13 +142,11 @@ Each run's results, answers included, are saved in `evals/results/`: the two `ba
 ## Limitations and what I'd do with more time
 
 - **Not in the data:** revenue, construction cost, gates and terminal area. The score is a proxy for demand pressure.
-- **Growth is historical only**, against 2019 and the year before. Next step: the FAA Terminal Area Forecast.
 - **Congestion data covers only the large US airlines, domestic flights.** 13 of the 228 peer airports have no congestion pillar, and they are flagged.
 - **The snapshot ages.** Every answer states its period. Next step: a scheduled refresh.
 - **The route-data form can change** without notice. The build would stop with a message.
 - **Answers take about 20 seconds**, up to a minute, on the free tier, and the model sometimes makes more tool calls than needed.
 - **Conversation memory lasts one session.** Next step: save conversations per user, and trim long ones.
-- **The evals are small:** two runs per side, and word checks rather than judged quality. Next step: more runs, and a model-as-judge check next to the deterministic ones.
 - **Voice is planned, not built:** speaking a question, hearing the answer, and what a real-time phone agent would change. The first step was tested (Gemini transcribed a spoken question word for word in 5.6 seconds). See "Voice: the plan" in [docs/DESIGN.md](docs/DESIGN.md).
 - **Not done:** retrieval over airport master plans to explain the "why" behind physical constraints.
 
