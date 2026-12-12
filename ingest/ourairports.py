@@ -16,7 +16,7 @@ RUNWAYS_URL = "https://davidmegginson.github.io/ourairports-data/runways.csv"
 # seaplane bases, balloon ports and closed airports.
 AIRPORT_TYPES = {"large_airport", "medium_airport", "small_airport"}
 
-# Used only by the demo at the bottom. Regions move to config/scoring.yaml in stage 2.
+# Used only by the demo at the bottom. The regions the agent uses are in config/scoring.yaml.
 NEW_ENGLAND = ["ME", "NH", "VT", "MA", "RI", "CT"]
 
 
@@ -82,6 +82,7 @@ def load_airports(refresh: bool = False) -> pd.DataFrame:
     # The nullable Int64 type keeps it as <NA> instead of turning it into 0.
     merged["runways"] = merged["runways"].astype("Int64")
     return merged
+
 
 if __name__ == "__main__":
     airports = load_airports()

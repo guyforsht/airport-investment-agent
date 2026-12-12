@@ -79,7 +79,7 @@ def parse_months(raw: pd.DataFrame) -> pd.DataFrame:
     The API sends every number as text, and leaves a field out when it has no value.
     Average distance per flight is turned into total flight miles, so every column can
     be summed over any period. Ratios such as load factor and average distance are
-    computed after summing, in stage 2: a ratio of sums, not an average of monthly ratios.
+    computed after summing, in core/metrics.py: a ratio of sums, not an average of monthly ratios.
     """
     # reindex instead of raw[...]: a field that is missing from every row becomes NaN, not a KeyError.
     df = raw.reindex(columns=list(FIELDS)).rename(columns=FIELDS)

@@ -21,7 +21,7 @@ Every number in an answer is computed by code and checked by code: the model cho
 
 ## How to run
 
-You need Python 3.13, which the project was tested on (the pinned packages in `requirements.txt` need at least 3.12), and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). The commands are for macOS or Linux, from the project folder.
+You need Python 3.13, the version the project was tested on, and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). The commands are for macOS or Linux, from the project folder.
 
 ```bash
 python3 -m venv .venv
@@ -154,7 +154,7 @@ Each run's results, answers included, are saved in `evals/results/`: the two `ba
 
 I built this with Claude Code as a pair programmer, working stage by stage: data, scoring, agent, UI, evals, documents.
 - **Decisions:** I set the scope and approved each decision before it was built, and kept a log of each one with its reason and its cost.
-- **Code:** Claude wrote most of the code and tests. I read each stage, ran it locally in PyCharm, and reviewed it with Gemini as a second reader.
+- **Review:** I read each stage, ran it locally in PyCharm, and reviewed it with Gemini as a second reader.
 
 What was verified, and how:
 - **Data:**
