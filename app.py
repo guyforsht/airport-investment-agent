@@ -170,6 +170,39 @@ def result_tables(name: str, result: dict) -> Tables:
     return TABLE_BUILDERS[name](result)
 
 
+def rank_change(before: int | None, after: int) -> str:
+    """How far an airport moved: '▲ 2' up two places, '▼ 1' down one, '–' no change, 'new' from outside the list."""
+    if before is None:
+        return "new"
+    if before == after:
+        return "–"
+    return f"▲ {before - after}" if before > after else f"▼ {after - before}"
+
+
+def whatif_table(base: dict, new: dict, top_n: int = 10) -> pd.DataFrame:
+    """The ranking under the user's weights, with each airport's move against the profile's own weights."""
+    before = {item["iata"]: item["rank"] for item in base["ranking"]}
+    return pd.DataFrame([{
+        "Rank": item["rank"], "Move": rank_change(before.get(item["iata"]), item["rank"]),
+        "Airport": item["iata"], "Name": item["name"], "State": item["state"], "Score": item["score"],
+        **{title(pillar): score for pillar, score in item["pillar_scores"].items()},
+        "Missing data": ", ".join(title(pillar) for pillar in item["missing_pillars"]),
+    } for item in new["ranking"][:top_n]])
+
+
+def top_change(base: dict, new: dict, n: int = 3) -> str:
+    """One line on what the user's weights did to the top n."""
+    before = [item["iata"] for item in base["ranking"][:n]]
+    after = [item["iata"] for item in new["ranking"][:n]]
+    if before == after:
+        return f"The top {n} is the same as with the profile's weights: {', '.join(after)}."
+    entered = [code for code in after if code not in before]
+    if not entered:
+        return f"The same top {n} in a new order: {', '.join(after)} (was {', '.join(before)})."
+    left = [code for code in before if code not in after]
+    return f"Top {n} now: {', '.join(after)}. In: {', '.join(entered)}. Out: {', '.join(left)}."
+
+
 def styled(table: pd.DataFrame):
     """Thousands separators, one decimal, and empty cells for missing values."""
     return table.style.format(thousands=",", precision=1, na_rep="")
@@ -273,6 +306,41 @@ def report_turns(turns: list[dict]) -> list[dict]:
     return out
 
 
+@st.dialog("What if: change the weights", width="large", icon=":material/tune:")
+def whatif_dialog(toolbox: Toolbox) -> None:
+    """Sliders over the score's weights, and the ranking redone in code at every move: no model call,
+    so it is instant and every number comes from the code. It is apart from the chat on purpose:
+    the chat's answers keep the weights the user asked for there."""
+    config = toolbox.config
+    regions = [None] + list(config["regions"])  # None: every US airport in the peer set
+    left, right = st.columns(2)
+    region = left.selectbox("Airports", regions, key="whatif_region",
+                            format_func=lambda r: "All US" if r is None else r.replace("_", " ").title())
+    states = right.multiselect("Or these states", sorted(toolbox.metrics["state"].dropna().unique()),
+                               key="whatif_states", placeholder="For example TX and CA")
+    profile = st.radio("Start from", list(config["profiles"]), format_func=title, horizontal=True,
+                       key="whatif_profile")
+    defaults = config["profiles"][profile]
+    columns = st.columns(len(config["pillars"]))
+    chosen = {pillar: column.slider(title(pillar), 0, 100, int(round(defaults[pillar] * 100)), step=5,
+                                    format="%d%%", key=f"whatif_{profile}_{pillar}")  # a key per profile: switching resets
+              for column, pillar in zip(columns, config["pillars"])}
+
+    where = {"states": states} if states else ({"region": region} if region else {})
+    base = toolbox.call("rank_airports", {**where, "profile": profile, "top_n": 30})
+    new = toolbox.call("rank_airports", {**where, "profile": profile, "top_n": 30,
+                                         "weights": {pillar: weight / 100 for pillar, weight in chosen.items()}})
+    if "error" in new:  # all weights at 0, or no airport in the chosen states
+        st.warning(new["error"])
+        return
+    used = ", ".join(f"{title(pillar)} {percent(weight)}%" for pillar, weight in new["weights_used"].items())
+    st.caption(f"Weights used, scaled to add up to 100%: {used}. Period {new['period']}. "
+               "Computed in code, with no model call.")
+    st.markdown(f"**{top_change(base, new)}** The Move column compares each airport with the "
+                f"{title(profile).lower()} profile's own weights.")
+    st.dataframe(styled(whatif_table(base, new)), hide_index=True)
+
+
 def show_sidebar(toolbox: Toolbox, llm: LLM) -> None:
     sections = scope_sections(toolbox.period, toolbox.peer_count, toolbox.peer_threshold)
     with st.sidebar:
@@ -280,6 +348,10 @@ def show_sidebar(toolbox: Toolbox, llm: LLM) -> None:
         for name, icon, text in sections:  # folded by default: open the one you need
             with st.expander(name, icon=icon):
                 st.markdown(text)
+
+        st.subheader("Explore")
+        if st.button("What if: change the weights", icon=":material/tune:", width="stretch"):
+            whatif_dialog(toolbox)
 
         st.subheader("This conversation")
         turns = st.session_state.turns

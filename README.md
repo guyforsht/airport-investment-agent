@@ -15,6 +15,8 @@ and follow-ups such as "What if growth counted twice as much?" or "And how does 
 
 Each answer gives the direct answer first, then the supporting figures, then the assumptions and limits that matter for it. Rankings come with the pillar that drives each score, a sensitivity check (which airports stay in the top three when the weights move), and low-confidence flags where data is missing. Under each answer, a folded section shows the tool calls and the tables they returned, so every figure can be traced to the code that computed it. The whole conversation can be downloaded as a PDF for a client: the scope and assumptions, each answer, its number check and the data tables behind it.
 
+To see what the weights do, the "What if" window in the sidebar has a slider for each pillar. The ranking is redone in code at every move, with no model call, and each airport's move is shown against the profile's own weights.
+
 Every number in an answer is computed by code and checked by code: the model chooses what to compute and explains it, but never does the arithmetic.
 
 ## How to run

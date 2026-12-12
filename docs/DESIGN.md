@@ -101,7 +101,7 @@ flowchart LR
 | `expansion` | 0.25 | 0.25 | 0.25 | 0.25 | strong candidates for expansion |
 | `unmet_demand` | 0 | 0.2 | 0.4 | 0.4 | unmet demand |
 
-Unmet demand cannot be observed: a passenger who found no seat leaves no record. So that profile weighs the signs of it and leaves out size, since a small airport can be just as constrained. The user can change the weights from the chat. The code rejects unknown pillars and negative weights, and rescales the weights to sum to 1, whatever the model sends.
+Unmet demand cannot be observed: a passenger who found no seat leaves no record. So that profile weighs the signs of it and leaves out size, since a small airport can be just as constrained. The user can change the weights from the chat, or try them in the "What if" window: four sliders, and the ranking redone in code at every move, with no model call, each airport's move shown against the profile's own weights. The code rejects unknown pillars and negative weights, and rescales the weights to sum to 1, whatever the model sends.
 
 - **Missing data is never filled with zero.** The pillar is dropped for that airport, the other weights are rescaled, and the airport is flagged low-confidence. 13 of the 228 peers have no On-Time data, so no congestion pillar.
 - **Sensitivity:** every ranking is rerun with each weight moved 10 points up and down, and the answer says which airports stay in the top three. In New England, BOS and BGR hold in all 8 variations while third place moves.

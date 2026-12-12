@@ -2,7 +2,8 @@
 written by hand, in the same shape the tools return."""
 import pandas as pd
 
-from app import markdown_safe, metric_label, percent, report_turns, result_tables, scope_sections, title
+from app import (markdown_safe, metric_label, percent, rank_change, report_turns, result_tables,
+                 scope_sections, title, top_change, whatif_table)
 
 PERIOD = "September 2025 to August 2026"
 
@@ -155,3 +156,32 @@ def test_report_turns_build_each_answers_tables_and_survive_a_bad_result():
     assert [turn["role"] for turn in report] == ["user", "assistant", "user", "assistant"]
     assert len(report[1]["tables"]) == 2  # the ranking and the airports left out; the bad result adds none
     assert report[1]["checked"] and not report[3]["checked"]  # no tools, so no number check to report
+
+
+def ranking(*codes):
+    """A rank_airports result with these airports in this order, all other fields as the tool gives them."""
+    return {"ranking": [{"rank": rank, "iata": code, "name": code, "state": "MA", "score": 90.0 - rank,
+                         "pillar_scores": {"demand_size": 50.0, "growth": 50.0, "capacity_pressure": 50.0,
+                                           "congestion": None if code == "HVN" else 50.0},
+                         "missing_pillars": ["congestion"] if code == "HVN" else []}
+                        for rank, code in enumerate(codes, start=1)]}
+
+
+def test_rank_change_reads_like_a_move():
+    assert rank_change(3, 1) == "▲ 2" and rank_change(1, 2) == "▼ 1"
+    assert rank_change(4, 4) == "–" and rank_change(None, 5) == "new"
+
+
+def test_whatif_table_shows_each_move_against_the_profile_weights():
+    base, new = ranking("BOS", "BGR", "HVN", "PWM"), ranking("BGR", "HVN", "BOS", "ACK")
+    table = whatif_table(base, new)
+    assert list(table["Airport"]) == ["BGR", "HVN", "BOS", "ACK"]
+    assert list(table["Move"]) == ["▲ 1", "▲ 1", "▼ 2", "new"]
+    assert table.loc[1, "Missing data"] == "Congestion" and pd.isna(table.loc[1, "Congestion"])
+
+
+def test_top_change_says_who_entered_and_who_left():
+    base = ranking("BOS", "BGR", "HVN", "PWM")
+    assert top_change(base, ranking("BOS", "BGR", "HVN")) == "The top 3 is the same as with the profile's weights: BOS, BGR, HVN."
+    assert top_change(base, ranking("BGR", "HVN", "BOS")).startswith("The same top 3 in a new order: BGR, HVN, BOS")
+    assert top_change(base, ranking("BGR", "PWM", "HVN")) == "Top 3 now: BGR, PWM, HVN. In: PWM. Out: BOS."
