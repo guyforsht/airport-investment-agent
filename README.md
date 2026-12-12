@@ -86,16 +86,6 @@ user ──► app.py or cli.py ──► agent/agent.py: ask() ◄──► Gem
 
 The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method, the trade-offs, where AI is used, and the assumptions.
 
-## Key decisions and trade-offs
-
-- **Code computes, the model explains.** Scores, rankings and comparisons come from deterministic Python behind six tools. The model picks tools and explains. A check in code rejects any number in the answer that no tool returned; the model gets one chance to fix it, then the answer carries a warning.
-- **The score is a proxy.** Revenue and construction cost have no uniform public source, so the score measures demand pressure on existing capacity. It has four pillars: demand size, growth, capacity pressure and congestion. Each metric is a percentile against 228 US airports with at least 100,000 departing passengers. There are two weight profiles, `expansion` and `unmet_demand`. The user can change the weights from the chat, or try their own in the "What if" window.
-- **Twelve months of history, no live data.** An expansion is a decision over decades. A live feed, or a single month, would let one storm move the ranking.
-- **Missing data is flagged, never filled.** An airport without On-Time data loses its congestion pillar, the other weights are rescaled, and the answer flags it as low-confidence.
-- **Congestion is measured where it belongs to the airport.** Taxi-out is measured April to October, to leave out de-icing. NAS delay per arrival is used. Departure delays are left out of the score, because most are caused by airlines.
-- **Long-haul has two definitions.** One is 4,000 km (2,485 miles), the other 3,000 miles. Passenger flights are split from all-cargo flights, which changes the Anchorage answer a lot: 41.1% of all departures are long-haul, but only 9.5% of passenger flights.
-- **Route data without an API.** The BTS publishes route distances only through a web form, so the code submits the form itself. It stops with a clear message if the form changes.
-
 ## How I tested it
 
 - **93 unit tests** (`pytest`, no model needed): ingest, metrics, scoring, tools, the number check, the agent loop with a scripted model, and the UI.
