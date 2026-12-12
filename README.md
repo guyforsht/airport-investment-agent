@@ -2,6 +2,8 @@
 
 A chat agent that helps an analyst find US airports where a terminal expansion or renovation is most likely to pay off. It ranks and compares airports with a deterministic score built from public federal data, and a language model explains the results in plain language.
 
+The design document, [docs/DESIGN.md](docs/DESIGN.md), explains the scoring methodology, the key trade-offs and where AI is used.
+
 ## What it does
 
 Ask it questions like these, the four from the brief, or new ones:
