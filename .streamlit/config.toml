@@ -1,0 +1,18 @@
+# Streamlit reads this file when it starts from the project folder: streamlit run app.py
+# The base theme here; the glass surfaces on top of it are in assets/glass.css.
+
+[theme]
+base = "light"  # one look for everyone: the glass is drawn for a light, colourful background
+primaryColor = "#0a6cff"
+backgroundColor = "#eef3fa"
+secondaryBackgroundColor = "#e4ebf6"
+textColor = "#14213d"
+font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+baseRadius = "0.9rem"
+showSidebarBorder = false
+
+[client]
+toolbarMode = "minimal"  # hide the developer menu (Deploy, settings) from the reviewer's view
+
+[browser]
+gatherUsageStats = false  # Streamlit sends no usage data from the reviewer's machine

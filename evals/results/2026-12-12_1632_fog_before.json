@@ -1,0 +1,85 @@
+{
+  "model": "gemini-3.8-flash",
+  "label": "fog_before",
+  "summary": {
+    "case_runs_passed": 3,
+    "case_runs": 3,
+    "turns_passed": 3,
+    "turns": 3,
+    "errors": 0,
+    "tool_calls": 3,
+    "extra_calls": 0,
+    "turns_with_extra_calls": 0,
+    "number_fixes": 0,
+    "model_calls": 6,
+    "seconds": 76.5
+  },
+  "turns": [
+    {
+      "case": "general_knowledge_fog",
+      "turn": 1,
+      "question": "Why does fog cut SFO's capacity so much?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 24.0,
+        "tool_calls": 1,
+        "extra_calls": null,
+        "model_calls": 2,
+        "number_fix": false,
+        "flagged_numbers": [],
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"SFO\"]}"
+      ],
+      "answer": "Fog reduces capacity at San Francisco International Airport (SFO) because its parallel runways are spaced too closely together to allow simultaneous landings when visibility drops. Under visual conditions, pilots maintain visual separation to land side-by-side, but when fog forces instrument flight rules, FAA standards require air traffic control to stagger arrivals into a single queue, roughly halving arrival throughput.\n\n### Operational Context *(General Aviation Context)*\n* **Closely spaced parallel runways:** SFO operates two sets of intersecting parallel runways. Under visual meteorological conditions, controllers can run dual simultaneous arrival streams. In foggy conditions, FAA safety separation rules prohibit side-by-side independent instrument approaches on runways configured this closely, forcing flights into single-file sequencing.\n* **Impact on NAS delay:** When arrival capacity drops, the FAA restricts flow into SFO using Ground Delay Programs at departure airports across the country. Because these delays stem from air traffic flow management rather than severe storms closing the airfield, they are categorized as National Aviation System (NAS) delays rather than direct weather delays.\n\n### Supporting Figures (SFO)\nData covers the 12-month period from September 2025 to August 2026 from the US Bureau of Transportation Statistics (BTS T-100 and BTS On-Time) and OurAirports.\n\n| Metric | Value | Peer Percentile |\n| :--- | :--- | :--- |\n| **Runways** | 4 | \u2014 |\n| **Longest Runway** | 11,870 ft | \u2014 |\n| **Daily Departures per Runway** | 131 | 92nd |\n| **NAS Delay per Arrival** | 10.6 min | 100th |\n| **NAS Share of Total Delay** | 47.9% | \u2014 |\n| **Direct Weather Share of Delay** | 3.4% | \u2014 |\n| **Average Taxi-Out (Apr\u2013Oct, No De-icing)** | 24.7 min | 98th |\n| **Departures Delayed $\\ge$ 15 min** | 25.3% | \u2014 |\n| **Cancellations** | 1.0% | \u2014 |\n\n### Assumptions and Limits\n* **Historical data only:** All figures reflect the 12-month period from September 2025 to August 2026. Live conditions are excluded by design to evaluate long-term structural demand and capacity.\n* **Domestic reporting:** Delay and taxi metrics reflect BTS On-Time reporting, which covers domestic flights operated by large US carriers.\n* **Separation rules:** The explanation of parallel runway spacing criteria and FAA instrument approach rules is provided as general aviation context; no runway centerline distance or flow-rate figures are cited from memory.",
+      "repeat": 1
+    },
+    {
+      "case": "general_knowledge_fog",
+      "turn": 1,
+      "question": "Why does fog cut SFO's capacity so much?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 23.8,
+        "tool_calls": 1,
+        "extra_calls": null,
+        "model_calls": 2,
+        "number_fix": false,
+        "flagged_numbers": [],
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"SFO\"]}"
+      ],
+      "answer": "Fog sharply reduces capacity at San Francisco International Airport (SFO) because its parallel arrival runways are spaced closely together, preventing side-by-side simultaneous landings under instrument flight rules. When marine fog rolls in, air traffic control must switch from visual approaches to a single-file arrival stream, creating severe traffic backups.\n\n### Why fog restricts capacity (*General aviation context*)\n* **Closely spaced parallel runways:** In clear weather, pilots can use visual separation to conduct side-by-side parallel landings. \n* **Loss of visual separation:** When fog or low cloud ceilings obscure visual contact, air traffic rules mandate instrument procedures with wider lateral spacing. Because the parallel runways are too close together for independent instrument approaches, aircraft can no longer land abreast.\n* **Air traffic flow management:** To handle the reduced arrival rate safely, the Federal Aviation Administration (FAA) initiates Ground Delay Programs across the country, holding inbound flights at their origin airports and creating substantial National Aviation System (NAS) delays.\n\n### Supporting operational and congestion figures\nThe operational impact is reflected in SFO's congestion metrics for the 12-month period from September 2025 to August 2026 (sources: Bureau of Transportation Statistics T-100, BTS On-Time reporting, and OurAirports):\n\n| Metric | SFO Value | Peer Percentile |\n| :--- | :--- | :--- |\n| **Runways** | 4 | \u2014 |\n| **Longest runway** | 11,870 ft | \u2014 |\n| **Daily departures per runway** | 131 | 92nd |\n| **NAS delay per arriving flight** | 10.6 min | 100th |\n| **NAS share of delay** | 47.9% | \u2014 |\n| **Direct weather share of delay** | 3.4% | \u2014 |\n| **Taxi-out time (April\u2013October, no de-icing)** | 24.7 min | 98th |\n| **Average taxi-out time (all months)** | 23.1 min | \u2014 |\n| **Departures delayed 15+ minutes** | 25.3% | \u2014 |\n| **Departures cancelled** | 1.0% | \u2014 |\n\nNAS delays cover traffic volume, air traffic control flow management, and airport operations. While direct extreme weather accounts for only 3.4% of delay minutes, NAS delays account for 47.9% of delay minutes, placing SFO at the 100th percentile nationally for NAS delay per arrival.\n\n### Assumptions and limits\n* **Historical data only:** All figures cover the twelve-month period from September 2025 to August 2026; live day-to-day weather status is outside this dataset.\n* **Flight coverage:** Delay and taxi metrics reflect domestic operations by reporting large US carriers only.\n* **Peer set:** Percentiles compare SFO against the 228 US airports with at least 100,000 annual departing passengers.",
+      "repeat": 2
+    },
+    {
+      "case": "general_knowledge_fog",
+      "turn": 1,
+      "question": "Why does fog cut SFO's capacity so much?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 28.7,
+        "tool_calls": 1,
+        "extra_calls": null,
+        "model_calls": 2,
+        "number_fix": false,
+        "flagged_numbers": [],
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"SFO\"]}"
+      ],
+      "answer": "Fog severely cuts capacity at San Francisco International Airport (SFO) because its primary parallel runways are spaced too closely together to permit simultaneous landings under instrument flight rules. When low visibility sets in, air traffic control must collapse arrivals from two side-by-side streams into a single staggered stream, triggering widespread air traffic management delays.\n\n### General Context (Aviation Operations)\n*(Note: As required, this explanation is provided as general aviation context without figures cited from memory.)*\n* **Closely spaced parallel runways:** SFO utilizes two pairs of intersecting parallel runways. Under clear visual conditions, pilots can maintain visual separation to land aircraft simultaneously side-by-side on the parallel arrival runways.\n* **Instrument flight rules (IFR):** When fog rolls in, visual approaches are suspended. Federal aviation safety regulations require standard instrument separation between arriving aircraft. Because SFO\u2019s parallel runways are too close to support independent simultaneous instrument landings, air traffic control must sequence incoming flights into a single file line.\n* **Traffic management impact:** Staggering arrivals effectively halves the runway arrival capacity, prompting the Federal Aviation Administration (FAA) to impose Ground Delay Programs nationwide. In federal reporting, delays stemming from these runway capacity and flow restrictions appear under National Aviation System (NAS) delays rather than direct weather delays.\n\n### Supporting Figures: San Francisco International Airport (SFO)\nThe figures below cover the twelve months from September 2025 to August 2026 and come from the US Bureau of Transportation Statistics (BTS T-100 and On-Time data) and OurAirports. Percentiles are relative to the national peer set of 228 US airports with at least 100,000 departing passengers over that period.\n\n| Metric | SFO Value | Peer Percentile | Metric Context / Definition |\n| :--- | :--- | :--- | :--- |\n| **Runways** | 4 | \u2014 | Longest runway: 11,870 ft |\n| **Daily Departures per Runway** | 131 | 92nd | High operational intensity across available runways |\n| **NAS Delay per Arrival** | 10.6 min | 100th | Covers traffic volume, air traffic control, and airport operations |\n| **NAS Share of Total Delays** | 47.9% | \u2014 | Major driver of airport delays |\n| **Extreme Weather Share of Delays** | 3.4% | \u2014 | Direct severe weather (thunderstorms, blizzards, etc.) |\n| **Taxi-Out Time (Apr\u2013Oct, No De-icing)** | 24.7 min | 98th | Gate-to-takeoff time during non-winter months |\n| **Departures Delayed 15+ Minutes** | 25.3% | \u2014 | Contextual operational metric |\n| **Cancelled Departures** | 1.0% | \u2014 | Contextual operational metric |\n\nCongestion in the investment framework is measured by taxi-out time from April to October (no de-icing) and NAS delay per arriving flight. Because fog limits runway spacing capacity and triggers flow control, SFO ranks in the 100th percentile among national peers for NAS delay per arrival, while direct extreme weather accounts for only 3.4% of delay minutes.\n\n### Assumptions and Limits\n* **Historical data only:** All figures represent historical BTS data for the twelve-month period (September 2025 to August 2026); live flight or weather tracking is outside this dataset by design.\n* **Carrier coverage:** Taxi-out, on-time, and delay figures cover domestic flights operated by large US carriers.\n* **Contextual metrics:** Departures delayed by 15 or more minutes (25.3%) and flight cancellations (1.0%) provide operational context and are not score components.\n* **General context limitation:** Specific runway separation distances and arrival acceptance rates under visual versus instrument meteorological conditions are discussed conceptually as general aviation context rather than historical tool metrics.",
+      "repeat": 3
+    }
+  ]
+}

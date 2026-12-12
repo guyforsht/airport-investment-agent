@@ -1,0 +1,55 @@
+# Weights, thresholds and regions for the score.
+# Changing a value here changes the ranking without a code change.
+
+# The airports that set the scale. A percentile of 80 means "at or above 80% of these airports".
+peer_set:
+  min_departing_passengers: 100000  # in the last twelve months
+
+# Which metrics make up each pillar. A pillar's score is the average percentile of its metrics.
+# Every metric points the same way: higher means more pressure, so a stronger candidate.
+pillars:
+  demand_size:
+    - passengers
+  growth:
+    - growth_vs_2019_pct
+    - growth_last_year_pct
+  capacity_pressure:
+    - load_factor_pct
+    - daily_departures_per_runway
+  congestion:
+    - taxi_out_no_deicing_min
+    - nas_delay_min_per_arrival
+
+# The weight of each pillar. The weights in a profile sum to 1.
+profiles:
+  expansion:     # "a strong candidate for terminal expansion": all four pillars, equal to start
+    demand_size: 0.25
+    growth: 0.25
+    capacity_pressure: 0.25
+    congestion: 0.25
+  unmet_demand:  # demand the airport struggles to serve: full planes and a crowded airfield
+    demand_size: 0.0
+    growth: 0.2
+    capacity_pressure: 0.4
+    congestion: 0.4
+
+# The sensitivity check: move each weight this much up and down, and see if the top N stays the same.
+sensitivity:
+  step: 0.10
+  top_n: 3
+
+ontime:
+  # With fewer On-Time departures than this in twelve months, the congestion metrics are left empty.
+  min_departures: 1000
+  # Taxi-out for the score uses these months only. In winter, de-icing is counted in taxi-out,
+  # which would make small northern airports look congested.
+  no_deicing_months: [4, 5, 6, 7, 8, 9, 10]
+
+# Long-haul flights. 4,000 km is the boundary attributed to EUROCONTROL (secondary sources only).
+long_haul:
+  threshold_km: 4000
+  extra_threshold_miles: 3000
+
+# Regions the user may name, as lists of state codes.
+regions:
+  new_england: [ME, NH, VT, MA, RI, CT]

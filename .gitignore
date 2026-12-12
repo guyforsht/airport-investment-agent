@@ -1,0 +1,26 @@
+# Secrets: API keys live only in .env
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# The downloads (about 400 MB) stay local. The database built from them (about 14 MB) is committed,
+# so the chat runs without the 8-minute build. Refresh it with: python -m ingest.build_db
+data/*
+!data/airports.db
+
+# Local working notes, not part of the submission
+ANALYSIS.md
+PLAN.md
+DECISIONS.md
+ASSIGNMENT.md
+.run/
+templates/
+project_map.html
+
+# Editor and OS
+.idea/
+.DS_Store

@@ -1,0 +1,157 @@
+"""The tables the UI builds from tool results. No database and no model: the results are
+written by hand, in the same shape the tools return."""
+import pandas as pd
+
+from app import markdown_safe, metric_label, percent, report_turns, result_tables, scope_sections, title
+
+PERIOD = "September 2025 to August 2026"
+
+
+def rank_result(**sensitivity):
+    return {
+        "period": PERIOD, "profile": "expansion",
+        "weights_used": {"demand_size": 0.25, "growth": 0.25, "capacity_pressure": 0.25, "congestion": 0.25},
+        "airports_ranked": 2,
+        "ranking": [
+            {"rank": 1, "iata": "BOS", "name": "Boston Logan", "city": "Boston", "state": "MA", "in_peer_set": True,
+             "score": 75.5, "national_rank": 10,
+             "pillar_scores": {"demand_size": 93.4, "growth": 28.9, "capacity_pressure": 84.6, "congestion": 94.9},
+             "departing_passengers": 20984982, "low_confidence": False, "missing_pillars": []},
+            {"rank": 2, "iata": "HVN", "name": "Tweed New Haven", "city": "New Haven", "state": "CT", "in_peer_set": True,
+             "score": 58.7, "national_rank": 67,
+             "pillar_scores": {"demand_size": 40.0, "growth": 78.1, "capacity_pressure": 50.0, "congestion": None},
+             "departing_passengers": 726028, "low_confidence": True, "missing_pillars": ["congestion"]},
+        ],
+        "sensitivity": sensitivity or {"description": "Not run: only 2 airports were ranked."},
+        "left_out_below_peer_threshold": [{"iata": "PSM", "name": "Portsmouth", "departing_passengers": 86109}],
+        "source": "BTS T-100, BTS On-Time, OurAirports",
+    }
+
+
+def test_helpers():
+    assert title("capacity_pressure") == "Capacity pressure"
+    assert metric_label("load_factor_pct") == "Share of seats filled (load factor) [%]"
+    assert metric_label("unknown_metric") == "unknown_metric"
+    assert percent(0.4) == 40 and percent(0.25) == 25 and percent(None) is None
+    assert markdown_safe("from $2 to $3 billion") == r"from \$2 to \$3 billion"
+
+
+def test_errors_and_unknown_tools_have_no_tables():
+    assert result_tables("rank_airports", {"error": "Unknown region"}) == []
+    assert result_tables("no_such_tool", {"anything": 1}) == []
+
+
+def test_ranking_table_keeps_the_order_and_names_missing_data():
+    (caption, ranking), (left_caption, left_out) = result_tables("rank_airports", rank_result())
+
+    assert list(ranking["Airport"]) == ["BOS", "HVN"]
+    assert list(ranking.columns[:6]) == ["Rank", "Airport", "Name", "State", "Score", "National rank"]
+    assert {"Demand size", "Growth", "Capacity pressure", "Congestion"} <= set(ranking.columns)
+    assert list(ranking["Missing data"]) == ["", "Congestion"]
+    assert "expansion profile" in caption and "Growth 25%" in caption and PERIOD in caption
+    assert "below the peer-set threshold" in left_caption
+    assert list(left_out["Airport"]) == ["PSM"]
+
+
+def test_ranking_shows_the_sensitivity_check_when_it_ran():
+    result = rank_result(top=["BOS", "BGR", "HVN"], changes_tried=8, top_unchanged_in=5,
+                         changes_where_top_differs=[{"change": "growth -10 points", "top": ["BOS", "BGR", "BTV"]}])
+    _ranking, (caption, check), _left_out = result_tables("rank_airports", result)
+
+    assert "5 of 8" in caption
+    assert check.to_dict("records") == [
+        {"Weights": "As scored", "Top 3": "BOS, BGR, HVN"},
+        {"Weights": "growth -10 points", "Top 3": "BOS, BGR, BTV"},
+    ]
+
+
+def test_metrics_table_puts_two_airports_and_their_difference_side_by_side():
+    result = {
+        "period": PERIOD,
+        "airports": [
+            {"iata": "LAX", "values": {"taxi_out_no_deicing_min": 18.2, "runways": 4},
+             "percentile_vs_peers": {"taxi_out_no_deicing_min": 77}},
+            {"iata": "SNA", "values": {"taxi_out_no_deicing_min": 16.3, "runways": 2},
+             "percentile_vs_peers": {"taxi_out_no_deicing_min": 52}},
+        ],
+        "difference": {"description": "LAX minus SNA, in each metric's unit",
+                       "values": {"taxi_out_no_deicing_min": 1.9, "runways": 2}},
+    }
+    [(caption, table)] = result_tables("get_airport_metrics", result)
+
+    assert list(table.columns) == ["Metric", "LAX", "LAX percentile", "SNA", "SNA percentile", "LAX minus SNA"]
+    taxi, runways = table.to_dict("records")
+    assert taxi["LAX"] == 18.2 and taxi["SNA percentile"] == 52 and taxi["LAX minus SNA"] == 1.9
+    assert pd.isna(runways["LAX percentile"])  # only the metrics in the score have percentiles
+    assert runways["LAX"] == 4 and isinstance(runways["LAX"], int)  # a count stays a whole number
+    assert "LAX, SNA" in caption
+
+
+def test_explain_tables_split_pillars_and_metrics():
+    result = {
+        "period": PERIOD, "profile": "unmet_demand", "airport": {"iata": "SFO"},
+        "score": 82.1, "national_rank": 6, "of_peer_airports": 228,
+        "pillars": [
+            {"pillar": "demand_size", "score": 96.9, "weight": 0.0, "weight_used": 0.0, "contribution": 0.0,
+             "metrics": [{"label": "Departing passengers", "value": 26498215, "unit": "passengers",
+                          "percentile": 97, "source": "BTS T-100"}]},
+            {"pillar": "congestion", "score": 99.1, "weight": 0.4, "weight_used": 0.4, "contribution": 39.6,
+             "metrics": [{"label": "Taxi-out", "value": 21.0, "unit": "minutes", "percentile": 99, "source": "BTS On-Time"},
+                         {"label": "NAS delay", "value": 7.2, "unit": "minutes", "percentile": 98, "source": "BTS On-Time"}]},
+        ],
+    }
+    (caption, pillars), (_caption, metrics) = result_tables("explain_score", result)
+
+    assert list(pillars["Weight %"]) == [0, 40]
+    assert list(pillars["Contribution"]) == [0.0, 39.6]
+    assert len(metrics) == 3 and list(metrics["Pillar"]) == ["Demand size", "Congestion", "Congestion"]
+    assert "SFO: score 82.1" in caption and "6 of 228" in caption
+
+
+def test_route_tables_label_both_thresholds():
+    result = {
+        "period": PERIOD, "airport": {"iata": "ANC"},
+        "shares": [{"service": "all", "threshold_km": 4000.0, "threshold_miles": 2485.0, "departing_flights": 87705,
+                    "long_haul_flights": 36018, "long_haul_flights_pct": 41.1, "departing_passengers": 2794005,
+                    "long_haul_passengers_pct": 20.7}],
+        "top_long_haul_routes": [{"destination": "HKG", "service": "cargo", "distance_miles": 5081,
+                                  "flights": 2102, "passengers": 0}],
+    }
+    (_caption, shares), (_routes_caption, routes) = result_tables("route_distance_breakdown", result)
+
+    assert shares.loc[0, "Long-haul threshold"] == "2,485 mi / 4,000 km"
+    assert shares.loc[0, "Long-haul % of flights"] == 41.1
+    assert list(routes["Destination"]) == ["HKG"]
+
+
+def test_methodology_table_shows_weights_in_percent():
+    result = {"profiles": {"expansion": {"growth": 0.25, "congestion": 0.25},
+                           "unmet_demand": {"growth": 0.2, "congestion": 0.4}}}
+    [(_caption, table)] = result_tables("get_methodology", result)
+
+    assert table.to_dict("records") == [
+        {"Pillar": "Growth", "expansion %": 25, "unmet_demand %": 20},
+        {"Pillar": "Congestion", "expansion %": 25, "unmet_demand %": 40},
+    ]
+
+
+def test_scope_sections_carry_the_live_figures():
+    sections = scope_sections(PERIOD, 228, 100000)
+    assert [name for name, _, _ in sections] == ["Data and period", "How the score works", "What the AI does", "Limits"]
+    text = "\n".join(body for _, _, body in sections)
+    assert PERIOD in text and "228 US airports with at least 100,000 departing passengers" in text
+
+
+def test_report_turns_build_each_answers_tables_and_survive_a_bad_result():
+    turns = [
+        {"role": "user", "text": "New England?"},
+        {"role": "assistant", "text": "BOS leads.", "unverified": [],
+         "tool_calls": [{"name": "rank_airports", "arguments": "{}", "result": rank_result()},
+                        {"name": "explain_score", "arguments": "{}", "result": {"unexpected": "shape"}}]},
+        {"role": "user", "text": "Hi"},
+        {"role": "assistant", "text": "I answer airport questions.", "unverified": [], "tool_calls": []},
+    ]
+    report = report_turns(turns)
+    assert [turn["role"] for turn in report] == ["user", "assistant", "user", "assistant"]
+    assert len(report[1]["tables"]) == 2  # the ranking and the airports left out; the bad result adds none
+    assert report[1]["checked"] and not report[3]["checked"]  # no tools, so no number check to report

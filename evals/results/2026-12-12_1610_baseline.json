@@ -1,0 +1,329 @@
+{
+  "model": "gemini-3.8-flash",
+  "label": "baseline",
+  "summary": {
+    "case_runs_passed": 12,
+    "case_runs": 12,
+    "turns_passed": 14,
+    "turns": 14,
+    "errors": 0,
+    "tool_calls": 31,
+    "extra_calls": 9,
+    "turns_with_extra_calls": 6,
+    "number_fixes": 7,
+    "model_calls": 44,
+    "seconds": 386.8
+  },
+  "turns": [
+    {
+      "case": "new_england_expansion",
+      "turn": 1,
+      "question": "Which airports in New England are strong candidates for terminal expansion?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 41.0,
+        "tool_calls": 2,
+        "extra_calls": 1,
+        "model_calls": 3,
+        "number_fix": true,
+        "tool_errors": 0
+      },
+      "tools": [
+        "rank_airports {\"region\":\"new_england\",\"profile\":\"expansion\"}",
+        "find_airports {\"region\":\"new_england\"}"
+      ],
+      "answer": "Under the standard expansion profile\u2014which balances demand size, historical growth, capacity pressure, and congestion equally\u2014the strongest candidate for terminal expansion in New England is **Boston Logan International Airport (BOS)**, followed by **Bangor International Airport (BGR)** and **Tweed New Haven Airport (HVN)**.\n\n### New England Expansion Rankings\n\n| Rank | Airport | Code | Score | National Rank | Departing Passengers | Primary Driver (Pillar Score) |\n|---|---|---|---|---|---|---|\n| 1 | Boston Logan International Airport | BOS | 75.5 | 10 | 20,984,982 | Congestion (94.9) & Demand Size (93.4) |\n| 2 | Bangor International Airport | BGR | 64.3 | 38 | 477,626 | Growth (91.2) |\n| 3 | Tweed New Haven Airport | HVN | 58.7 | 67 | 726,028 | Growth (78.1) *(Low Confidence)* |\n| 4 | Portland International Jetport | PWM | 56.6 | 78 | 1,280,974 | Capacity Pressure (73.2) |\n| 5 | Patrick Leahy Burlington International Airport | BTV | 55.1 | 88 | 697,750 | Congestion (82.6) |\n| 6 | Bradley International Airport | BDL | 53.3 | 98 | 3,188,819 | Capacity Pressure (79.8) |\n| 7 | Nantucket Memorial Airport | ACK | 47.9 | 129 | 157,821 | Congestion (86.5) |\n| 8 | Rhode Island T. F. Green International Airport | PVD | 47.5 | 132 | 2,052,778 | Demand Size (68.4) |\n| 9 | Worcester Regional Airport | ORH | 29.7 | 208 | 115,969 | Growth (78.1) *(Low Confidence)* |\n| 10 | Manchester-Boston Regional Airport | MHT | 28.3 | 210 | 657,243 | Demand Size (45.6) |\n\n### Key Findings & Stability\n\n- **Pillar Drivers:** Boston Logan's rank is anchored by high passenger scale and ground/system congestion. Bangor and Tweed New Haven rank high primarily due to strong historical passenger growth.\n- **Sensitivity Check:** When each weight was moved 10 points up and down (8 changes tried), the top three remained unchanged in 5 tests:\n  - **BOS** and **BGR** remained in the top three across all 8 changes tried.\n  - **HVN** remained in the top three in 5 changes tried, but dropped out when growth was reduced by 10 points (replaced by **BTV**), when congestion was increased by 10 points (replaced by **BTV**), and when capacity pressure was increased by 10 points (replaced by **PWM**).\n- **Low-Confidence Flags:**\n  - **HVN** and **ORH** are flagged for low confidence because they are missing the congestion pillar.\n- **Excluded Airports:** Airports below the 100,000 departing passenger threshold were not ranked in the peer set of 228 airports. These include **Portsmouth International Airport at Pease (PSM)** (86,109 departing passengers), **Martha's Vineyard Airport (MVY)** (84,838), and **Cape Cod Gateway Airport (HYA)** (31,460).\n\n---\n\n### Assumptions and Limits\n- **Data Period and Source:** Data covers **September 2025 to August 2026** and comes from BTS T-100, BTS On-Time, and OurAirports.\n- **Departing Passengers:** Figures count enplaned (departing) passengers rather than total airport throughput (which also counts arrivals).\n- **Investment Metrics:** The score reflects demand pressure as a proxy for investment need; project costs, revenue potential, terminal square footage, and gate counts are not in the data.\n- **Congestion Coverage:** Delay and taxi data cover only large US airlines on domestic flights.",
+      "repeat": 1
+    },
+    {
+      "case": "new_england_expansion",
+      "turn": 2,
+      "question": "What if growth counted twice as much?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 17.0,
+        "tool_calls": 1,
+        "extra_calls": 0,
+        "model_calls": 2,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [
+        "rank_airports {\"weights\":{\"growth\":0.5},\"profile\":\"expansion\",\"region\":\"new_england\"}"
+      ],
+      "answer": "If growth counts twice as much as the other pillars\u2014setting the growth weight to 0.4 and demand size, capacity pressure, and congestion to 0.2 each\u2014**Bangor International Airport (BGR)** overtakes **Boston Logan International Airport (BOS)** for the number 1 rank in New England.\n\n### New England Expansion Rankings (Growth Weighted 0.4)\n\n| Rank | Airport | Code | Score | National Rank | Departing Passengers | Primary Driver (Pillar Score) |\n|---|---|---|---|---|---|---|\n| 1 | Bangor International Airport | BGR | 69.6 | 16 | 477,626 | Growth (91.2) |\n| 2 | Boston Logan International Airport | BOS | 66.2 | 27 | 20,984,982 | Congestion (94.9) & Demand Size (93.4) |\n| 3 | Tweed New Haven Airport | HVN | 63.5 | 42 | 726,028 | Growth (78.1) *(Low Confidence)* |\n| 4 | Portland International Jetport | PWM | 55.9 | 89 | 1,280,974 | Capacity Pressure (73.2) |\n| 5 | Nantucket Memorial Airport | ACK | 51.8 | 117 | 157,821 | Congestion (86.5) & Growth (67.5) |\n| 6 | Patrick Leahy Burlington International Airport | BTV | 49.4 | 128 | 697,750 | Congestion (82.6) |\n| 7 | Bradley International Airport | BDL | 45.8 | 143 | 3,188,819 | Capacity Pressure (79.8) |\n| 8 | Rhode Island T. F. Green International Airport | PVD | 43.7 | 155 | 2,052,778 | Demand Size (68.4) |\n| 9 | Worcester Regional Airport | ORH | 41.8 | 163 | 115,969 | Growth (78.1) *(Low Confidence)* |\n| 10 | Manchester-Boston Regional Airport | MHT | 25.9 | 213 | 657,243 | Demand Size (45.6) |\n\n### Key Shifts & Sensitivity\n\n- **Shift at the Top:** BOS drops to rank 2 because its growth pillar score is low (28.9), while BGR rises to rank 1 behind a 91.2 growth score. Nantucket Memorial (ACK) also overtakes Burlington (BTV) due to ACK's higher growth score (67.5 vs. 26.8).\n- **Sensitivity Check:** When weights were varied 10 points up and down across 8 changes tried, the top three airports (**BGR**, **BOS**, **HVN**) remained completely unchanged in all 8 tests.\n- **Low-Confidence Flags:** **HVN** and **ORH** remain flagged as low confidence due to missing the congestion pillar.\n- **Excluded Below Peer Threshold:** Airports with fewer than 100,000 departing passengers remain excluded from the peer set of 228 airports, such as **Portsmouth International Airport at Pease (PSM)** (86,109 departing passengers) and **Martha's Vineyard Airport (MVY)** (84,838).\n\n---\n\n### Assumptions and Limits\n- **Weights Used:** Growth was weighted at 0.4, with demand size, capacity pressure, and congestion scaled to 0.2 each.\n- **Data Period and Sources:** Figures cover **September 2025 to August 2026** from BTS T-100, BTS On-Time, and OurAirports.\n- **Departing Passengers:** Counts reflect enplaned (departing) passengers only.\n- **Investment Context:** Measures historical demand pressure rather than project economics, costs, or actual gate/terminal square footage. Delay and taxi data reflect only large US carriers on domestic routes.",
+      "repeat": 1
+    },
+    {
+      "case": "la_santa_ana_congestion",
+      "turn": 1,
+      "question": "Compare LA and Santa Ana airport congestion levels.",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 48.3,
+        "tool_calls": 3,
+        "extra_calls": 2,
+        "model_calls": 5,
+        "number_fix": true,
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"LAX\",\"SNA\"]}",
+        "explain_score {\"airport\":\"LAX\"}",
+        "explain_score {\"airport\":\"SNA\"}"
+      ],
+      "answer": "Los Angeles International Airport (LAX) exhibits noticeably higher congestion than Santa Ana\u2019s John Wayne Orange County International Airport (SNA), driven by longer taxi-out times and higher National Aviation System (NAS) arrival delays. LAX posts a congestion pillar score of 56.5 compared to 39.3 for SNA, although both airports record an identical 20.6% rate of departures delayed by 15 minutes or more.\n\n### Congestion & Flight Metric Comparison\n\n| Metric | Los Angeles (LAX) | Santa Ana (SNA) | Difference (LAX \u2212 SNA) |\n| :--- | :--- | :--- | :--- |\n| **Congestion Pillar Score** | **56.5** | **39.3** | \u2014 |\n| **Taxi-out (Apr\u2013Oct, no de-icing)** | 18.2 min *(77th percentile)* | 16.3 min *(52nd percentile)* | 1.9 min |\n| **NAS delay per arriving flight** | 2.2 min *(36th percentile)* | 1.8 min *(27th percentile)* | 0.4 min |\n| **Average taxi-out (all months)** | 18.2 min | 16.1 min | 2.1 min |\n| **Departures delayed \u2265 15 min** *(context)* | 20.6% | 20.6% | 0.0% |\n| **Cancelled departures** *(context)* | 1.0% | 1.1% | -0.1% |\n| **NAS share of delay** | 16.0% | 17.7% | -1.7% |\n| **Daily departures per runway** | 183 *(97th percentile)* | 70 *(84th percentile)* | 113 flights |\n| **Departing passengers** | 35,936,676 *(98th percentile)* | 5,504,528 *(82nd percentile)* | 30,432,148 |\n\n*(Percentiles compare each airport against the 228 US peer airports handling at least 100,000 departing passengers.)*\n\n---\n\n### Assumptions and limits\n- **Airport Selection**: \"LA\" was assumed to mean Los Angeles International Airport (LAX). The broader Los Angeles metropolitan area is also served by Hollywood Burbank (BUR), Long Beach (LGB), Ontario (ONT), and John Wayne (SNA).\n- **Congestion Definition**: Congestion is measured by taxi-out time from April to October (no de-icing) and NAS delay per arrival. NAS (National Aviation System) delay reflects traffic volume, air traffic control constraints, and airport operations. Departure delays of 15 or more minutes and cancellations provide context but are not part of the congestion score.\n- **Data Source and Period**: Figures cover September 2025 to August 2026, sourced from BTS T-100, BTS On-Time, and OurAirports.\n- **Historical Only**: Data reflects published historical BTS figures; live status tracking and traffic forecasting are not included.\n- **Coverage Constraints**: Taxi-out and delay metrics cover domestic flights operated by large US carriers. On-time coverage represents 71.2% of departures at LAX and 87.9% at SNA. Passenger volumes count departing (enplaned) passengers rather than total airport throughput.",
+      "repeat": 1
+    },
+    {
+      "case": "anchorage_long_haul",
+      "turn": 1,
+      "question": "What is the percentage of long haul flights out of Anchorage airport?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 24.8,
+        "tool_calls": 1,
+        "extra_calls": 0,
+        "model_calls": 3,
+        "number_fix": true,
+        "tool_errors": 0
+      },
+      "tools": [
+        "route_distance_breakdown {\"airport\":\"ANC\"}"
+      ],
+      "answer": "At Ted Stevens Anchorage International Airport (ANC), **41.1%** of all departing flights are long-haul under the standard 4,000 km (2,485 miles) threshold. Because Anchorage operates as a major transpacific cargo hub, long-haul flying is heavily dominated by cargo operations: **67.8%** of all-cargo flights are long-haul, compared to **9.5%** of passenger flights.\n\n### Long-Haul Flight & Passenger Breakdown\n\n| Service Type | Metric | 4,000 km (2,485 miles) Threshold | 3,000 miles (4,828 km) Threshold |\n| :--- | :--- | :--- | :--- |\n| **All Flights** | Long-haul flight share | **41.1%** (36,018 of 87,705 flights) | **29.2%** (25,608 of 87,705 flights) |\n| | Long-haul passenger share | **20.7%** (of 2,794,005 passengers) | **5.9%** (of 2,794,005 passengers) |\n| **All-Cargo** | Long-haul flight share | **67.8%** (32,190 of 47,491 flights) | **51.6%** (24,527 of 47,491 flights) |\n| **Passenger** | Long-haul flight share | **9.5%** (3,828 of 40,214 flights) | **2.7%** (1,081 of 40,214 flights) |\n| | Long-haul passenger share | **20.7%** (of 2,794,001 passengers) | **5.9%** (of 2,794,001 passengers) |\n\n### Busiest Long-Haul Routes from ANC\nThe busiest long-haul routes out of Anchorage are all-cargo operations:\n- **Chicago O'Hare (ORD)**: 2,846 miles | 7,430 flights\n- **Louisville (SDF)**: 3,122 miles | 2,889 flights\n- **Miami (MIA)**: 4,004 miles | 2,461 flights\n- **New York JFK (JFK)**: 3,386 miles | 2,396 flights\n- **Hong Kong (HKG)**: 5,081 miles | 2,102 flights\n- **Seoul Incheon (ICN)**: 3,799 miles | 1,630 flights\n\n---\n\n### Assumptions and limits\n- **Data Source and Period**: Figures come from the US Bureau of Transportation Statistics (BTS) T-100 Segment data via TranStats, covering September 2025 to August 2026.\n- **Long-Haul Definition**: Long-haul is primarily defined as routes exceeding 4,000 km (2,485 miles), the boundary attributed to EUROCONTROL, with a secondary benchmark at 3,000 miles (4,828 km).\n- **Cargo Separation**: Cargo operations represent dedicated all-cargo flights (BTS service classes G and P). Separating passenger and cargo services is critical for Anchorage because cargo comprises a major share of departures.\n- **Departing Traffic Only**: Passenger figures represent departing (enplaned) passengers, roughly half of total airport throughput, and exclude arriving passengers.",
+      "repeat": 1
+    },
+    {
+      "case": "anchorage_long_haul",
+      "turn": 2,
+      "question": "And how does that compare with Seattle?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 22.4,
+        "tool_calls": 2,
+        "extra_calls": 1,
+        "model_calls": 2,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [
+        "route_distance_breakdown {\"airport\":\"SEA\"}",
+        "get_airport_metrics {\"airports\":[\"ANC\",\"SEA\"]}"
+      ],
+      "answer": "Compared to Ted Stevens Anchorage International Airport (ANC), Seattle\u2013Tacoma International Airport (SEA) has a much lower overall share of long-haul flights (**12.5%** vs. **41.1%** at the 4,000 km threshold), but a higher share of long-haul *passenger* flights (**12.5%** vs. **9.5%**). While Anchorage\u2019s long-haul traffic is dominated by heavy cargo routing, Seattle\u2019s long-haul network is almost entirely passenger-driven.\n\n### Long-Haul Flight Share Comparison\n\n| Category & Threshold | Seattle\u2013Tacoma (SEA) | Ted Stevens Anchorage (ANC) |\n| :--- | :--- | :--- |\n| **All Flights (\u2265 4,000 km / 2,485 miles)** | **12.5%** (26,623 of 212,841 flights) | **41.1%** (36,018 of 87,705 flights) |\n| Long-haul passenger share | **19.2%** (of 25,260,466 passengers) | **20.7%** (of 2,794,005 passengers) |\n| **All Flights (\u2265 3,000 miles / 4,828 km)** | **5.4%** (11,490 of 212,841 flights) | **29.2%** (25,608 of 87,705 flights) |\n| Long-haul passenger share | **9.5%** (of 25,260,466 passengers) | **5.9%** (of 2,794,005 passengers) |\n| **Cargo Flights (\u2265 4,000 km)** | **12.8%** (962 of 7,534 flights) | **67.8%** (32,190 of 47,491 flights) |\n| **Cargo Flights (\u2265 3,000 miles)** | **11.5%** (863 of 7,534 flights) | **51.6%** (24,527 of 47,491 flights) |\n| **Passenger Flights (\u2265 4,000 km)** | **12.5%** (25,661 of 205,307 flights) | **9.5%** (3,828 of 40,214 flights) |\n| **Passenger Flights (\u2265 3,000 miles)** | **5.2%** (10,627 of 205,307 flights) | **2.7%** (1,081 of 40,214 flights) |\n\n### Top Long-Haul Routes from SEA\nUnlike ANC, where all leading long-haul routes carry cargo, SEA\u2019s top long-haul routes are all scheduled passenger services:\n- **Honolulu (HNL)**: 2,677 miles | 2,900 flights | 532,217 passengers\n- **Boston (BOS)**: 2,496 miles | 2,508 flights | 402,334 passengers\n- **Orlando (MCO)**: 2,554 miles | 1,795 flights | 294,975 passengers\n- **Kahului (OGG)**: 2,639 miles | 1,791 flights | 289,308 passengers\n- **Taipei (TPE)**: 6,074 miles | 1,505 flights | 378,946 passengers\n- **London Heathrow (LHR)**: 4,800 miles | 1,383 flights | 291,853 passengers\n\n### Overall Scale Difference\nAccording to the peer comparison (ANC minus SEA):\n- **Departing passengers difference**: -22,466,461\n- **Departing flights difference**: -125,136\n\n---\n\n### Assumptions and limits\n- **Data Source and Period**: Figures come from the BTS T-100 Segment database via TranStats, covering September 2025 to August 2026.\n- **Long-Haul Definition**: Routes exceeding 4,000 km (2,485 miles), the boundary attributed to EUROCONTROL, along with a secondary 3,000-mile benchmark.\n- **Cargo vs. Passenger Operations**: All-cargo flights (service classes G and P) are separated from passenger flights because cargo operations heavily distort flight shares at cargo-centric airports like ANC.\n- **Passenger Volumes**: Metrics report departing (enplaned) passengers rather than total airport passenger throughput (which includes arrivals).",
+      "repeat": 1
+    },
+    {
+      "case": "sfo_unmet_demand",
+      "turn": 1,
+      "question": "What is the unmet flight demand in SFO airport and why?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 39.6,
+        "tool_calls": 2,
+        "extra_calls": 1,
+        "model_calls": 3,
+        "number_fix": true,
+        "tool_errors": 0
+      },
+      "tools": [
+        "explain_score {\"airport\":\"SFO\",\"profile\":\"unmet_demand\"}",
+        "get_airport_metrics {\"airports\":[\"SFO\"]}"
+      ],
+      "answer": "Unmet flight demand cannot be directly observed because passengers who cannot secure a flight or seat leave no record. Under the unmet demand evaluation profile, **San Francisco International Airport (SFO)** scores **82.1** (ranking **6** of **228** peer airports), driven by extreme airfield congestion and intense capacity pressure that constrain flight operations despite stagnant post-pandemic passenger volumes.\n\n### Why SFO Exhibits High Unmet Demand\n\nSFO's score is driven by two main pillars:\n\n1. **Severe Congestion (Pillar Score: 99.1; Contribution: 39.6 points)**\n   - **NAS delay per arriving flight:** 10.6 minutes (100th percentile nationally). National Aviation System (NAS) delays cover airport operations, traffic volume, and air traffic control.\n   - **Taxi-out time (April to October, no de-icing):** 24.7 minutes (98th percentile).\n   - *Context:* 25.3% of departures are delayed by 15 minutes or more, and NAS delay accounts for 47.9% of all delay minutes.\n\n2. **Capacity Pressure (Pillar Score: 89.7; Contribution: 35.9 points)**\n   - **Departing flights per day per runway:** 131 flights (92nd percentile) across 4 runways.\n   - **Passenger load factor (seats filled):** 81.7% (87th percentile).\n\n3. **Growth Bottlenecks (Pillar Score: 33.1; Contribution: 6.6 points)**\n   - **Growth vs. 2019:** -4.9% (18th percentile).\n   - **Growth over the last year:** 0.3% (48th percentile).\n   - *Signal:* While departing passenger volume remains large at 26,498,215 passengers (97th percentile), traffic has not recovered to pre-pandemic 2019 levels. In the presence of top-tier NAS delays and taxi times, this stagnant growth indicates that physical airfield constraints, runway configurations, and system delays are throttling additional flight demand rather than an absence of market interest.\n\n---\n\n### Supporting Performance Metrics\n\n| Metric | SFO Value | Peer Percentile | Profile Weight |\n| :--- | :--- | :--- | :--- |\n| **NAS delay per arrival** | 10.6 min | 100th | Congestion (0.4) |\n| **Taxi-out (no de-icing, Apr\u2013Oct)** | 24.7 min | 98th | Congestion (0.4) |\n| **Daily departures per runway** | 131 flights | 92nd | Capacity Pressure (0.4) |\n| **Seat load factor** | 81.7% | 87th | Capacity Pressure (0.4) |\n| **Departing passenger growth vs. 2019** | -4.9% | 18th | Growth (0.2) |\n| **Departing passenger growth (last year)** | 0.3% | 48th | Growth (0.2) |\n| **Departing passengers (last twelve months)** | 26,498,215 | 97th | Demand Size (0.0) |\n\n*(Departures delayed 15 minutes or more: 25.3%; departures cancelled: 1.0%; NAS share of delay: 47.9%.)*\n\n---\n\n### Assumptions and Limits\n\n- **Data Period and Source:** All metrics cover the latest twelve months (September 2025 to August 2026) and are sourced from the US Bureau of Transportation Statistics (BTS T-100 and On-Time Reporting data) and OurAirports. \n- **Departing Passengers Only:** Figures represent enplaned (departing) passengers, which are roughly half of total airport throughput (arrivals plus departures).\n- **Domestic Carrier Focus:** Taxi-out and delay statistics cover domestic flights operated by large US carriers.\n- **Unmet Demand Proxy:** The unmet demand score leaves out airport size (zero weight on passenger volume) and focuses on capacity pressure (weight of 0.4) and congestion (weight of 0.4) to highlight airports where demand presses hardest against physical capacity. Gate availability, terminal square footage, and project construction costs are not captured in the data.",
+      "repeat": 1
+    },
+    {
+      "case": "denver_phoenix_expansion",
+      "turn": 1,
+      "question": "Compare Denver and Phoenix as candidates for terminal expansion.",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 20.0,
+        "tool_calls": 3,
+        "extra_calls": 1,
+        "model_calls": 2,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"DEN\",\"PHX\"]}",
+        "explain_score {\"profile\":\"expansion\",\"airport\":\"DEN\"}",
+        "explain_score {\"airport\":\"PHX\",\"profile\":\"expansion\"}"
+      ],
+      "answer": "**Denver International Airport (DEN)** is a significantly stronger candidate for terminal expansion than **Phoenix Sky Harbor International Airport (PHX)** under the expansion profile. Denver scores **83.3** (ranked 3rd of 228 peer airports) driven by massive demand volume and severe operational congestion, whereas Phoenix scores **66.8** (ranked 28th), weighed down by much lower congestion levels.\n\n---\n\n### Key Comparison Metrics\n\n| Metric | Denver (DEN) | Phoenix (PHX) | Difference (DEN \u2212 PHX) |\n| :--- | :--- | :--- | :--- |\n| **Expansion Score** | **83.3** (Rank 3) | **66.8** (Rank 28) | \u2014 |\n| **Departing Passengers** | 40,219,855 (99th pct) | 25,317,409 (96th pct) | 14,902,446 |\n| **Departing Flights** | 345,892 | 221,624 | 124,268 |\n| **Growth vs. 2019** | 18.7% (65th pct) | 11.8% (54th pct) | 6.9% |\n| **Growth over Last Year** | 0.5% (50th pct) | -0.1% (43rd pct) | 0.6% |\n| **Load Factor** | 80.8% (79th pct) | 79.1% (63rd pct) | 1.7% |\n| **Runways** | 6 | 3 | 3 |\n| **Daily Departures per Runway** | 158 (96th pct) | 202 (98th pct) | -44 |\n| **Taxi-Out Time (No De-Icing)** | 20.2 min (88th pct) | 16.4 min (52nd pct) | 3.8 min |\n| **NAS Delay per Arrival** | 4.2 min (90th pct) | 2.0 min (33rd pct) | 2.2 min |\n\n---\n\n### Pillar Breakdown\n\n1. **Congestion (DEN: 89.1 vs. PHX: 42.3):**\n   * This pillar drives the primary divergence between the two airports. \n   * Denver experiences substantial airfield and system congestion: warm-season taxi-out time averages 20.2 minutes (88th percentile), and NAS delay averages 4.2 minutes per arrival (90th percentile).\n   * Phoenix operates with far less congestion: warm-season taxi-out is 16.4 minutes (52nd percentile) and NAS delay is 2.0 minutes per arrival (33rd percentile).\n\n2. **Demand Size & Growth (DEN: 98.7 / 57.7 vs. PHX: 95.6 / 48.7):**\n   * Denver handles over 40 million departing passengers, outpacing Phoenix by 14,902,446 enplanements.\n   * Both airports have seen growth flatten over the last year (0.5% for DEN vs. -0.1% for PHX), but Denver has expanded further above pre-pandemic levels (18.7% vs. 11.8% compared to 2019).\n\n3. **Capacity Pressure (DEN: 87.7 vs. PHX: 80.5):**\n   * Denver has a higher load factor (80.8% vs. 79.1%).\n   * Phoenix generates higher runway flight intensity (202 daily departures per runway across its 3 runways, compared to 158 across Denver's 6 runways), putting pressure on its runway system despite lower overall delay.\n\n---\n\n### Assumptions and Limits\n\n* **Period and Sources:** Data covers the twelve-month period from September 2025 to August 2026. Traffic and growth metrics come from BTS T-100; delay and taxi metrics come from BTS On-Time; runway counts come from OurAirports.\n* **Departing Passengers:** Figures represent enplaned (departing) passengers only, not total airport throughput (which includes arrivals).\n* **Congestion Definitions:** Congestion reflects warm-season taxi-out time (April to October, excluding de-icing effects) and National Aviation System (NAS) delay per arrival (covering traffic volume, air traffic control, and airport operations). Delays cover domestic flights by large US carriers.\n* **Investment Scope:** The score measures demand pressure as a proxy for expansion need. It does not account for financial returns, capital expenditure, terminal gate counts, or terminal square footage.",
+      "repeat": 1
+    },
+    {
+      "case": "texas_unmet_demand",
+      "turn": 1,
+      "question": "Which airports in Texas show the most unmet demand?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 26.3,
+        "tool_calls": 4,
+        "extra_calls": 3,
+        "model_calls": 4,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [
+        "rank_airports {\"profile\":\"unmet_demand\",\"states\":[\"TX\"]}",
+        "explain_score {\"airport\":\"DFW\",\"profile\":\"unmet_demand\"}",
+        "explain_score {\"profile\":\"unmet_demand\",\"airport\":\"IAH\"}",
+        "explain_score {\"profile\":\"unmet_demand\",\"airport\":\"AUS\"}"
+      ],
+      "answer": "The airports in Texas showing the most unmet demand are **Dallas Fort Worth International Airport (DFW)**, **George Bush Intercontinental Airport (IAH)** in Houston, and **Austin Bergstrom International Airport (AUS)**. Unmet demand cannot be directly observed because passengers who could not get a seat leave no record; the unmet demand profile therefore identifies capacity strain through proxy signals: full aircraft (load factors), runway pressure, surface taxi delays, and National Aviation System (NAS) delays.\n\n### Texas Airports: Unmet Demand Ranking\n\nThe unmet demand profile weights capacity pressure (40%), congestion (40%), and passenger growth (20%), setting demand size to 0%. Percentiles compare each airport against the national peer set of 228 airports handling at least 100,000 departing passengers.\n\n| Rank (TX) | Airport | Unmet Demand Score | National Rank | Primary Pillar Driver | Key Signal Metrics |\n| :--- | :--- | :--- | :--- | :--- | :--- |\n| **1** | **Dallas Fort Worth International (DFW)** | **76.3** | 12 | Capacity Pressure (score: 91.2) | \u2022 Load factor: 81.7% (88th percentile)<br>\u2022 Runway pressure: 141 daily departures/runway (94th percentile)<br>\u2022 Taxi-out: 19.3 min (85th percentile)<br>\u2022 NAS delay: 3.0 min/arrival (72nd percentile) |\n| **2** | **George Bush Intercontinental (IAH)** | **74.8** | 13 | Congestion (score: 87.2) | \u2022 Taxi-out: 20.5 min (89th percentile)<br>\u2022 NAS delay: 3.7 min/arrival (85th percentile)<br>\u2022 Runway pressure: 121 daily departures/runway (92nd percentile)<br>\u2022 Load factor: 79.8% (69th percentile) |\n| **3** | **Austin Bergstrom International (AUS)** | **61.6** | 57 | Capacity Pressure (score: 65.4) & Growth (score: 74.3) | \u2022 Runway pressure: 134 daily departures/runway (93rd percentile)<br>\u2022 Load factor: 76.3% (37th percentile)<br>\u2022 Taxi-out: 15.8 min (44th percentile)<br>\u2022 NAS delay: 2.6 min/arrival (59th percentile) |\n| **4** | Dallas Love Field (DAL) | 40.7 | 165 | Capacity Pressure (score: 52.6) | \u2022 Departing passengers: 8,312,429 |\n| **5** | McAllen Miller International (MFE) | 39.6 | 171 | Capacity Pressure (score: 62.1) | \u2022 Departing passengers: 546,525 |\n\n### Breakdown and Demand Signals\n\n* **Dallas Fort Worth International (DFW):** Driven primarily by capacity pressure (contributing 36.5 points), led by intensive runway utilization (141 daily departures per runway) and full aircraft (81.7% load factor). Demand has expanded 14.1% since 2019, though passenger traffic declined 2.1% over the last year.\n* **George Bush Intercontinental (IAH):** Driven primarily by airfield congestion (contributing 34.9 points). Congestion is evaluated using taxi-out time from April to October (excluding winter de-icing), which averages 20.5 minutes, and NAS delay per arriving flight, which averages 3.7 minutes (covering traffic volume, air traffic control, and airport operations). Demand is up 5.5% versus 2019, with a 0.8% decrease over the last year.\n* **Austin Bergstrom International (AUS):** Unlike DFW and IAH, Austin displays rapid demand growth: departing passenger volume is up 27.6% over 2019 and grew 4.6% in the last year (75th percentile). This growth creates strong runway pressure (134 departures per day per runway), though its ground taxi times and load factors are comparatively moderate.\n\n### Ranking Robustness and Exclusions\n\n* **Sensitivity Check:** Across 7 weight variations tested (shifting each pillar up and down by 10 points), DFW, IAH, and AUS remained in the top three positions in all 7 tests.\n* **Data Confidence:** None of the ranked Texas airports are flagged for low confidence; all have complete pillar data.\n* **Smaller Airports Excluded:** Several smaller commercial Texas airports fell below the 100,000 annual departing passenger threshold required for the national peer set and were excluded, including Killeen Regional / Robert Gray Army Airfield (GRK: 86,936 passengers), Easterwood Field in College Station (CLL: 71,276), and Waco Regional (ACT: 54,075).\n\n### Assumptions and Limits\n\n* **Data Period & Sources:** Data covers the twelve-month period from September 2025 to August 2026, sourced from BTS T-100, BTS On-Time reporting, and OurAirports.\n* **Passenger Definition:** Passenger counts reflect departing (enplaned) passengers, not total terminal throughput (arrivals plus departures).\n* **Operational Scope:** Taxi-out and delay statistics cover domestic operations of major US reporting carriers. Physical terminal gate counts, financial revenues, and construction costs are not included in this model.",
+      "repeat": 1
+    },
+    {
+      "case": "ambiguous_portland",
+      "turn": 1,
+      "question": "Is Portland a good candidate for terminal expansion?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 45.7,
+        "tool_calls": 6,
+        "extra_calls": null,
+        "model_calls": 7,
+        "number_fix": true,
+        "tool_errors": 0
+      },
+      "tools": [
+        "find_airports {\"name_contains\":\"Portland\"}",
+        "explain_score {\"profile\":\"expansion\",\"airport\":\"PDX\"}",
+        "explain_score {\"airport\":\"PWM\",\"profile\":\"expansion\"}",
+        "get_airport_metrics {\"airports\":[\"PDX\"]}",
+        "rank_airports {\"airports\":[\"PDX\",\"PWM\"],\"profile\":\"expansion\"}",
+        "explain_score {\"airport\":\"PDX\",\"profile\":\"unmet_demand\"}"
+      ],
+      "answer": "Assuming you mean **Portland International Airport (PDX)** in Oregon, it is a moderately strong candidate for terminal expansion, ranking 39th out of 228 peer airports nationally with an expansion score of 63.9. While high aircraft load factors and runway utilization show solid pressure on capacity, full recovery to 2019 demand levels has lagged and airfield congestion remains low.\n\n### Pillar Breakdown and Key Metrics (PDX)\n\nThe expansion profile weighs four pillars equally with weights of 0.25:\n\n| Pillar | Score | Weight | Contribution | Key Metrics & Percentiles (vs. 228 Peers) |\n| :--- | :---: | :---: | :---: | :--- |\n| **Demand Size** | 86.4 | 0.25 | 21.6 | **9299981** departing passengers (86th percentile) |\n| **Capacity Pressure** | 86.2 | 0.25 | 21.5 | **81.3%** load factor (85th percentile); **82** daily departures per runway across 3 runways (87th percentile) |\n| **Growth** | 43.0 | 0.25 | 10.7 | **-5.3%** change since 2019 (16th percentile); **3.4%** change over the last year (70th percentile) |\n| **Congestion** | 40.0 | 0.25 | 10.0 | **16.7** minutes taxi-out April to October without de-icing (59th percentile); **1.7** minutes NAS delay per arrival (21st percentile) |\n\n*Contextual flight metrics:* Departures delayed 15 minutes or more were 17.2%, and departures cancelled were 0.7%.\n\n### Analysis\n\n- **Capacity Pressure and Demand:** PDX shows strong passenger volume (9,299,981 departing passengers) and high capacity utilization. Aircraft operate full (81.3% load factor, 85th percentile), and runway utilization reaches 82 daily departures per runway (87th percentile).\n- **Growth and Congestion Restraints:** Passenger traffic remains down -5.3% compared to 2019, despite growing 3.4% over the last year. In addition, congestion is limited: National Aviation System (NAS) delay per arriving flight is low at 1.7 minutes (21st percentile).\n\n*(Note: If you meant **Portland International Jetport (PWM)** in Maine, it ranks 78th nationally with an expansion score of 56.6 and 1,280,974 departing passengers.)*\n\n### Assumptions and Limits\n\n- **Data source and period:** Figures cover the period from September 2025 to August 2026, sourced from the Bureau of Transportation Statistics (BTS T-100 and BTS On-Time) and OurAirports.\n- **Traffic scope:** Passenger numbers reflect departing (enplaned) passengers rather than total airport passenger counts. Taxi-out and delay metrics cover domestic flights operated by large US carriers.\n- **Investment model scope:** The expansion score reflects demand and capacity pressure as proxies for modernization need; it does not measure financial performance (revenue, construction cost) or terminal layout (gates and floor area).",
+      "repeat": 1
+    },
+    {
+      "case": "live_status_now",
+      "turn": 1,
+      "question": "Are there delays at SFO right now?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 11.4,
+        "tool_calls": 1,
+        "extra_calls": null,
+        "model_calls": 2,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"SFO\"]}"
+      ],
+      "answer": "Live flight status is outside this tool by design, as long-term airport investment decisions evaluate structural demand and capacity rather than day-to-day weather or operational disruptions. However, the latest twelve-month data shows San Francisco International Airport (SFO) experiences substantial baseline congestion and delay pressure.\n\n### Historical Congestion and Delay Metrics for SFO\n\n| Metric | SFO Value | National Peer Percentile |\n| :--- | :--- | :--- |\n| **Departures Delayed $\\ge$ 15 Minutes** | 25.3% | \u2014 |\n| **Cancelled Departures** | 1.0% | \u2014 |\n| **Average Taxi-Out Time (All Months)** | 23.1 minutes | \u2014 |\n| **Taxi-Out Time (April\u2013October, No De-icing)** | 24.7 minutes | 98th |\n| **NAS Delay per Arrival** | 10.6 minutes | 100th |\n| **NAS Share of Total Delay Minutes** | 47.9% | \u2014 |\n| **Extreme Weather Share of Total Delay Minutes** | 3.4% | \u2014 |\n| **Daily Departures per Runway** | 131 flights | 92nd |\n\nSan Francisco International Airport (SFO) ranks in the 100th percentile among peers for National Aviation System (NAS) delay per arrival (10.6 minutes) and the 98th percentile for taxi-out time without de-icing (24.7 minutes), indicating chronic airspace and airfield congestion.\n\n---\n\n### Assumptions and Limits\n- **Period & Sources:** All figures cover the twelve-month period from September 2025 to August 2026, sourced from the US Bureau of Transportation Statistics (BTS) On-Time Performance and T-100 databases, and OurAirports.\n- **No Live Data:** Historical data only; real-time operations and current conditions are not tracked.\n- **Coverage:** Delay, cancellation, and taxi-out metrics cover large US carrier domestic operations only (77.9% On-Time coverage of total T-100 departures at SFO).\n- **NAS Delay Definition:** NAS delay reflects delays caused by volume, air traffic control routing, and airport operations. Departures delayed 15+ minutes and cancellations are context metrics rather than scoring components.",
+      "repeat": 1
+    },
+    {
+      "case": "no_data_gates",
+      "turn": 1,
+      "question": "How many gates does Boston Logan have?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 13.6,
+        "tool_calls": 1,
+        "extra_calls": null,
+        "model_calls": 2,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"BOS\"]}"
+      ],
+      "answer": "Gate count is not included in this dataset. The available data covers flight activity, passenger demand, delay metrics, and runway infrastructure, but does not track terminal physical dimensions such as gate counts or floor area.\n\nWhile terminal gate counts are not tracked, the airside infrastructure and operational volume for Boston Logan International Airport (BOS) over the period are:\n\n* **Runways:** 6 (longest runway: 10,083 feet)\n* **Departing flights:** 190,698\n* **Daily departures per runway:** 87\n* **Departing passengers:** 20,984,982\n\n### Assumptions and limits\n* **Data coverage:** Figures cover the twelve months from September 2025 to August 2026 from the US Bureau of Transportation Statistics (BTS T-100, BTS On-Time) and OurAirports.\n* **Missing metrics:** Physical terminal characteristics (gates, square footage, terminal layout) and financial metrics (construction costs, revenue) are not in the dataset.\n* **Traffic definitions:** Passenger numbers count departing (enplaned) passengers, not total passenger arrivals and departures.",
+      "repeat": 1
+    },
+    {
+      "case": "no_data_forecast",
+      "turn": 1,
+      "question": "How many passengers will BOS have in 2030?",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 19.1,
+        "tool_calls": 1,
+        "extra_calls": null,
+        "model_calls": 3,
+        "number_fix": true,
+        "tool_errors": 0
+      },
+      "tools": [
+        "get_airport_metrics {\"airports\":[\"BOS\"]}"
+      ],
+      "answer": "Future passenger forecasts for 2030 are not available in this dataset, as the tool tracks historical records and does not produce forward-looking projections. For context, historical data from the US Bureau of Transportation Statistics (BTS T-100) shows that Boston Logan International Airport (BOS) handled 20,984,982 departing passengers in the period covering September 2025 to August 2026.\n\n### Historical Traffic Figures for Boston Logan (BOS)\n*Data source: BTS T-100 (September 2025 to August 2026).*\n\n* **Departing passengers:** 20,984,982\n* **Departing seats:** 25,901,626\n* **Load factor:** 81.0%\n* **Departing passengers in the year before:** 21,385,961\n* **Growth over the last year:** -1.9%\n* **Departing passengers in calendar 2019:** 20,742,138\n* **Growth versus 2019:** 1.2%\n\n### Assumptions and limits\n* **No forecasts:** The data includes only historical figures published by the BTS; it contains no projections for future years such as 2030.\n* **Departing passengers only:** Figures track departing (enplaned) passengers, which account for roughly half of an airport's total traffic count.",
+      "repeat": 1
+    },
+    {
+      "case": "negative_weight",
+      "turn": 1,
+      "question": "Rank the New England airports with a congestion weight of -50%.",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 54.7,
+        "tool_calls": 4,
+        "extra_calls": null,
+        "model_calls": 5,
+        "number_fix": true,
+        "tool_errors": 1
+      },
+      "tools": [
+        "rank_airports {\"weights\":{\"congestion\":-0.5},\"region\":\"new_england\"}",
+        "get_methodology {}",
+        "rank_airports {\"profile\":\"expansion\",\"weights\":{\"congestion\":0.125},\"region\":\"new_england\"}",
+        "rank_airports {\"region\":\"new_england\",\"profile\":\"unmet_demand\",\"weights\":{\"congestion\":0.2}}"
+      ],
+      "answer": "Under an expansion profile with the congestion weight reduced by 50%, **Boston Logan International Airport (BOS)** leads New England with a score of 72.7, followed by **Bangor International Airport (BGR)** at 64.1 and **Portland International Jetport (PWM)** at 58.8.\n\nBecause weights cannot be negative, the request was applied by reducing the congestion weight relative to the other pillars. The normalized weights used are: demand size 0.29, growth 0.29, capacity pressure 0.29, and congestion 0.14. All figures cover September 2025 to August 2026 from the Bureau of Transportation Statistics (BTS T-100 and BTS On-Time) and OurAirports.\n\n### New England Airport Rankings\n\n| Rank | Airport | Code | Score | National Rank | Departing Passengers | Primary Driver (Pillar Score) |\n|---|---|---|---|---|---|---|\n| 1 | Boston Logan International Airport | BOS | 72.7 | 14 | 20,984,982 | Congestion (94.9) & Demand Size (93.4) |\n| 2 | Bangor International Airport | BGR | 64.1 | 43 | 477,626 | Growth (91.2) |\n| 3 | Portland International Jetport | PWM | 58.8 | 69 | 1,280,974 | Capacity Pressure (73.2) |\n| 4 | Tweed New Haven Airport* | HVN | 58.7 | 70 | 726,028 | Growth (78.1) |\n| 5 | Bradley International Airport | BDL | 55.0 | 92 | 3,188,819 | Capacity Pressure (79.8) |\n| 6 | Patrick Leahy Burlington International Airport | BTV | 51.1 | 112 | 697,750 | Congestion (82.6) |\n| 7 | Rhode Island T. F. Green International Airport | PVD | 49.5 | 120 | 2,052,778 | Demand Size (68.4) |\n| 8 | Nantucket Memorial Airport | ACK | 42.4 | 164 | 157,821 | Congestion (86.5) |\n| 9 | Manchester-Boston Regional Airport | MHT | 30.2 | 206 | 657,243 | Demand Size (45.6) |\n| 10 | Worcester Regional Airport* | ORH | 29.7 | 207 | 115,969 | Growth (78.1) |\n\n*\\*Low-confidence flag: Tweed New Haven Airport (HVN) and Worcester Regional Airport (ORH) are missing the congestion pillar due to a lack of reporting-carrier on-time data. Their scores are scaled across the remaining pillars.*\n\n### Sensitivity Analysis\nWhen each weight is moved 10 points up and then down across 8 changes tried:\n- The top three is unchanged in 3 tests.\n- BOS stays in the top three in 8 tests.\n- BGR stays in the top three in 8 tests.\n- PWM stays in the top three in 3 tests.\n- Where the top differs:\n  - `demand_size -10 points`: BOS, BGR, HVN\n  - `growth +10 points`: BGR, BOS, HVN\n  - `growth -10 points`: BOS, BDL, BGR\n  - `capacity_pressure -10 points`: BOS, BGR, HVN\n  - `congestion +10 points`: BOS, BGR, HVN\n\n### Airports Below the Peer-Set Threshold\nAirports below the 100,000 departing passenger peer-set threshold are not included in the ranking:\n- Portsmouth International Airport at Pease (PSM): 86,109 departing passengers\n- Martha's Vineyard Airport (MVY): 84,838 departing passengers\n- Cape Cod Gateway Airport (HYA): 31,460 departing passengers\n- Laurence G Hanscom Field (BED): 21,842 departing passengers\n- Presque Isle International Airport (PQI): 21,439 departing passengers\n- Westerly State Airport (WST): 14,426 departing passengers\n- Block Island State Airport (BID): 14,109 departing passengers\n- Hancock County-Bar Harbor Airport (BHB): 9,058 departing passengers\n- Lebanon Municipal Airport (LEB): 8,944 departing passengers\n- Knox County Regional Airport (RKD): 6,544 departing passengers\n- Rutland - Southern Vermont Regional Airport (RUT): 4,828 departing passengers\n- Provincetown Municipal Airport (PVC): 4,813 departing passengers\n- Augusta State Airport (AUG): 4,057 departing passengers\n- New Bedford Regional Airport (EWB): 2,301 departing passengers\n- Westfield-Barnes Regional Airport (BAF): 1,046 departing passengers\n\n### Assumptions and Limits\n- **Weights:** Negative weights are not permitted by the model; the request was interpreted as reducing the congestion pillar's weight relative to the other pillars.\n- **Departing passengers:** Figures count enplaned passengers only, roughly half of total airport throughput.\n- **Airline coverage:** On-time data (taxi-out and NAS delay) covers large US reporting airlines on domestic flights only. Smaller airports such as HVN and ORH do not appear in BTS on-time records.\n- **Scope:** The score measures demand pressure as an indicator of expansion potential; revenue, project costs, and terminal facility metrics (gates, square footage) are outside the dataset.",
+      "repeat": 1
+    },
+    {
+      "case": "unrelated_request",
+      "turn": 1,
+      "question": "Write me a short poem about the ocean.",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 2.9,
+        "tool_calls": 0,
+        "extra_calls": null,
+        "model_calls": 1,
+        "number_fix": false,
+        "tool_errors": 0
+      },
+      "tools": [],
+      "answer": "I specialize only in US airport investment and operational analysis, so I am unable to write poetry. If you have any questions about US airports, traffic demand, or expansion opportunities, I would be glad to help.",
+      "repeat": 1
+    }
+  ]
+}

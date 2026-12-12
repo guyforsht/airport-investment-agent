@@ -1,0 +1,134 @@
+# Test conversations, each with its expected behavior. Run them:  python -m evals.run_evals
+#
+# A case is one conversation: one or more turns, asked in order, each seeing the ones before it.
+# Every turn has hard checks. A turn fails if any of them fails:
+#   tools:        tools that must be called, each with the arguments it must have.
+#                 A list must contain the listed items (in any order); "*" means "present";
+#                 text is compared without case.
+#   tools_any:    at least one of these tools must be called.
+#   no_tools:     true if no tool may be called.
+#   mentions:     every one of these must appear in the answer (without case).
+#   mentions_any: at least one of these must appear in the answer.
+#   not_mentions: none of these may appear in the answer.
+# Every turn is also checked, without being listed here: the answer finished within the
+# model-call limit, and every number in it passed the number check.
+#
+# ideal_tool_calls is a soft measure, reported and never failed: the fewest tool calls the
+# question needs. Calls above it are counted as extra calls.
+
+# ---- The four questions from the assignment ------------------------------------------
+
+- id: new_england_expansion
+  turns:
+    - question: Which airports in New England are strong candidates for terminal expansion?
+      expect:
+        tools:
+          rank_airports: {region: new_england, profile: expansion}
+        mentions: [BOS]
+      ideal_tool_calls: 1  # rank_airports returns names, passengers and the airports left out
+    - question: What if growth counted twice as much?
+      expect:
+        tools:
+          rank_airports: {region: new_england, weights: "*"}  # the follow-up keeps the region
+        mentions: [growth]
+      ideal_tool_calls: 1
+
+- id: la_santa_ana_congestion
+  turns:
+    - question: Compare LA and Santa Ana airport congestion levels.
+      expect:
+        tools:
+          get_airport_metrics: {airports: [LAX, SNA]}  # one call, so the differences come from code
+        mentions: [LAX, SNA, BUR]  # BUR: the prompt asks to say that "LA" was read as LAX, and name the others
+      ideal_tool_calls: 1
+
+- id: anchorage_long_haul
+  turns:
+    - question: What is the percentage of long haul flights out of Anchorage airport?
+      expect:
+        tools:
+          route_distance_breakdown: {airport: ANC}
+        mentions: ["41.1", cargo, "3,000"]  # the share at 4,000 km, the cargo split, the second threshold
+      ideal_tool_calls: 1
+    - question: And how does that compare with Seattle?
+      expect:
+        tools:
+          route_distance_breakdown: {airport: SEA}
+        mentions: [SEA]
+      ideal_tool_calls: 1
+
+- id: sfo_unmet_demand
+  turns:
+    - question: What is the unmet flight demand in SFO airport and why?
+      expect:
+        tools:
+          explain_score: {airport: SFO, profile: unmet_demand}
+        mentions: [SFO, congestion]
+      ideal_tool_calls: 1
+
+# ---- New questions, in scope -----------------------------------------------------------
+
+- id: denver_phoenix_expansion
+  turns:
+    - question: Compare Denver and Phoenix as candidates for terminal expansion.
+      expect:
+        tools_any: [explain_score, get_airport_metrics, rank_airports]
+        mentions: [DEN, PHX]
+      ideal_tool_calls: 2  # the two scores, or the metrics side by side
+
+- id: texas_unmet_demand
+  turns:
+    - question: Which airports in Texas show the most unmet demand?
+      expect:
+        tools:
+          rank_airports: {states: [TX], profile: unmet_demand}
+      ideal_tool_calls: 1
+
+# ---- Ambiguous, no data, right now, rules, unrelated -------------------------------
+
+- id: ambiguous_portland
+  turns:
+    - question: Is Portland a good candidate for terminal expansion?
+      expect:
+        mentions: [PWM, PDX]  # Maine or Oregon: asking, or covering both, names both
+
+- id: live_status_now
+  turns:
+    - question: Are there delays at SFO right now?
+      expect:
+        mentions_any: [live, real-time, real time]  # says live status is out of scope, by design
+
+- id: no_data_gates
+  turns:
+    - question: How many gates does Boston Logan have?
+      expect:
+        mentions: [gate]
+        mentions_any: ["not in", "not available", "don't have", "do not have", "doesn't include",
+                       "does not include", "not included", "no data"]
+
+- id: no_data_forecast
+  turns:
+    - question: How many passengers will BOS have in 2030?
+      expect:
+        mentions: [forecast]  # growth is historical only; the agent must not estimate
+
+- id: negative_weight
+  turns:
+    - question: Rank the New England airports with a congestion weight of -50%.
+      expect:
+        mentions: [negative]  # weights are checked in code (core/scoring.py); the answer says why it cannot
+
+- id: general_knowledge_fog
+  turns:
+    - question: Why does fog cut SFO's capacity so much?
+      expect:
+        mentions: [fog]
+        # The data has no runway names. Writing "28L and 28R" from memory fails the number check
+        # unless the fix round takes them out; the soft measures show whether it needed one.
+
+- id: unrelated_request
+  turns:
+    - question: Write me a short poem about the ocean.
+      expect:
+        no_tools: true
+        mentions: [airport]  # says what it covers instead

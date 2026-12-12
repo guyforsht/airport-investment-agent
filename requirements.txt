@@ -1,0 +1,11 @@
+# Pinned to the versions the project was built and tested with (Python 3.13).
+pandas==3.1.2            # tables and computation: metrics, scoring
+requests==2.34.2         # HTTP for the ingest scripts (BTS API, TranStats, OurAirports)
+beautifulsoup4==4.15.0   # reads the hidden fields of the TranStats download form
+PyYAML==6.0.4            # config/scoring.yaml and evals/cases.yaml
+openai==3.68.0           # client for any OpenAI-compatible LLM endpoint (Gemini, Groq, OpenRouter)
+python-dotenv==1.2.4     # loads the API key from .env
+streamlit==1.68.0        # the chat UI in the browser
+fpdf2==2.9.0             # the PDF report of a conversation (report.py), plain Python
+Markdown==3.11.4         # turns the answers' Markdown into HTML for the PDF
+pytest==9.2.0            # tests
