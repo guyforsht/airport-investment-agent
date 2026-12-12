@@ -315,6 +315,7 @@ BADGE_COLUMNS = {"Missing data": "amber"}  # text in such a cell is a warning, s
 MOVE_BADGES = {"▲": "green", "▼": "red", "new": "blue"}  # the What if "Move" column, by its first sign
 
 Card = tuple[str, str, str]  # (label, value, unit) of one key figure, all text
+PROFILES = load_config()["profiles"]  # the default weights, to tell when a tool used the user's own
 
 
 def is_missing(value) -> bool:
@@ -387,9 +388,26 @@ def rank_cards(result: dict) -> list[Card]:
     return cards
 
 
+def weights_label(result: dict) -> str:
+    """'Expansion profile', or 'Custom weights' when the weights a tool used are not its profile's."""
+    profile = result.get("profile", "")
+    used = result.get("weights_used") or {pillar["pillar"]: pillar.get("weight") for pillar in result.get("pillars", [])}
+    default = PROFILES.get(profile, {})
+    if not default or any(not is_number(used.get(pillar)) for pillar in default):
+        return f"{title(profile)} profile"  # the weights are not in this result: name what was asked
+    custom = any(abs(used[pillar] - weight) > 0.006 for pillar, weight in default.items())  # tools round to 0.01
+    return "Custom weights" if custom else f"{title(profile)} profile"
+
+
+def national_rank_card(result: dict) -> Card:
+    if result["national_rank"] is None:  # below the peer-set threshold: scored, but not ranked
+        return ("National rank", "Not ranked", "below the peer-set threshold")
+    return ("National rank", f"{result['national_rank']}", f"of {result['of_peer_airports']}")
+
+
 def explain_cards(result: dict) -> list[Card]:
-    cards = [(f"{result['airport']['iata']} score", cell_display(result["score"]), f"{title(result['profile'])} profile"),
-             ("National rank", f"{result['national_rank']}", f"of {result['of_peer_airports']}")]
+    cards = [(f"{result['airport']['iata']} score", cell_display(result["score"]), weights_label(result)),
+             national_rank_card(result)]
     counted = [pillar for pillar in result["pillars"] if is_number(pillar["contribution"])]
     if counted:
         top = max(counted, key=lambda pillar: pillar["contribution"])
@@ -404,24 +422,62 @@ def route_cards(result: dict) -> list[Card]:
             for share in result["shares"] if share["threshold_miles"] == first]
 
 
+def compare_cards(results: list[dict]) -> list[Card]:
+    """One card for each airport an answer compares: its score and national rank."""
+    cards = []
+    for result in results[:4]:
+        _label, rank, of = national_rank_card(result)
+        unit = f"national rank {rank} {of}" if result["national_rank"] is not None else of
+        cards.append((f"{result['airport']['iata']} score", cell_display(result["score"]), unit))
+    return cards
+
+
 CARD_BUILDERS = {"rank_airports": rank_cards, "explain_score": explain_cards,
                  "route_distance_breakdown": route_cards}
 
 
+def safe_cards(builder, source) -> list[Card]:
+    try:
+        return builder(source)
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):  # a shape the cards do not expect
+        return []
+
+
 def key_figures(tool_calls: list[dict]) -> tuple[str, list[Card]] | None:
-    """The headline figures of an answer, from its last tool result that has some: shown above the
-    tables as cards. They are the tool's numbers, never the model's. None when no result has any."""
-    for call in reversed(tool_calls):
-        result = call["result"]
-        if "error" in result or call["name"] not in CARD_BUILDERS:
-            continue
-        try:
-            cards = CARD_BUILDERS[call["name"]](result)
-        except (KeyError, TypeError, ValueError, IndexError):  # a shape the cards do not expect
-            continue
+    """The headline figures of an answer, shown above the tables as cards. They are the tool's
+    numbers, never the model's. The cards follow who the answer is about:
+    - several airports explained, as in a comparison: one score card for each;
+    - a ranking of two or more, alone or with its first airport explained: the top of the ranking;
+    - one airport explained: that airport, even when a ranking was run for context (SFO in the country);
+    - otherwise the last result that has cards, such as the long-haul shares.
+    None when no result has any."""
+    usable = [(call["name"], call["result"]) for call in tool_calls
+              if call["name"] in CARD_BUILDERS and isinstance(call["result"], dict) and "error" not in call["result"]]
+    explained: dict[str, dict] = {}  # airport -> its last explain_score result, in the order first asked
+    for name, result in usable:
+        if name == "explain_score" and isinstance(result.get("airport"), dict) and result["airport"].get("iata"):
+            explained[result["airport"]["iata"]] = result
+    rankings = [result for name, result in usable
+                if name == "rank_airports" and len(result.get("ranking") or []) > 1]
+
+    picks = []  # (source, builder), the best first
+    if len(explained) > 1:
+        picks.append((list(explained.values()), compare_cards))
+    if rankings and (not explained or list(explained) == [rankings[-1]["ranking"][0]["iata"]]):
+        picks.append((rankings[-1], rank_cards))
+    if len(explained) == 1:
+        picks.append((next(iter(explained.values())), explain_cards))
+    picks += [(result, CARD_BUILDERS[name]) for name, result in reversed(usable)]
+
+    for source, builder in picks:
+        cards = safe_cards(builder, source)
         if cards:
-            period = result.get("period")
-            return (f"Key figures, computed in code{f' · {period}' if period else ''}", cards)
+            first = source[0] if isinstance(source, list) else source
+            # explain cards name their weights on the score card; the others say it in the heading
+            custom = builder is not explain_cards and weights_label(first) == "Custom weights"
+            period = first.get("period")
+            return (f"Key figures, computed in code{' · custom weights' if custom else ''}"
+                    f"{f' · {period}' if period else ''}", cards)
     return None
 
 

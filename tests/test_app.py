@@ -283,3 +283,47 @@ def test_key_figures_come_from_the_last_result_that_has_some():
     assert key_figures(calls[2:]) is None
     html = figures_html(heading, cards)
     assert '<div class="metric-value">75.5<span class="metric-unit">score</span></div>' in html
+
+
+EVEN = {"demand_size": 0.25, "growth": 0.25, "capacity_pressure": 0.25, "congestion": 0.25}
+
+
+def explain_result(iata: str, score: float, national_rank: int | None, weights: dict = EVEN) -> dict:
+    return {"period": PERIOD, "profile": "expansion", "airport": {"iata": iata}, "score": score,
+            "national_rank": national_rank, "of_peer_airports": 228,
+            "pillars": [{"pillar": pillar, "weight": weight, "contribution": 10.0} for pillar, weight in weights.items()]}
+
+
+def test_key_figures_follow_who_the_answer_is_about():
+    ranking = {"name": "rank_airports", "result": rank_result()}  # BOS first, HVN second
+    bos = {"name": "explain_score", "result": explain_result("BOS", 75.5, 10)}
+    hvn = {"name": "explain_score", "result": explain_result("HVN", 58.7, 67)}
+    # A comparison: one card for each airport, in the order asked, not only the last one explained.
+    _, cards = key_figures([ranking, bos, hvn])
+    assert cards == [("BOS score", "75.5", "national rank 10 of 228"), ("HVN score", "58.7", "national rank 67 of 228")]
+    # A ranking with its first airport explained: the top of the ranking.
+    _, cards = key_figures([ranking, bos])
+    assert cards[:2] == [("#1 BOS", "75.5", "score"), ("#2 HVN", "58.7", "score")]
+    # One airport explained, and not the ranking's first: that airport.
+    _, cards = key_figures([ranking, hvn])
+    assert cards[0] == ("HVN score", "58.7", "Expansion profile")
+    # The same airport explained twice is one airport.
+    _, cards = key_figures([hvn, hvn])
+    assert cards[0] == ("HVN score", "58.7", "Expansion profile")
+    # One airport explained, with a ranking run after it for context: still that airport.
+    _, cards = key_figures([hvn, ranking])
+    assert cards[0] == ("HVN score", "58.7", "Expansion profile")
+
+
+def test_key_figures_name_custom_weights_and_unranked_airports():
+    growth_first = {"demand_size": 0.2, "growth": 0.4, "capacity_pressure": 0.2, "congestion": 0.2}
+    custom = rank_result() | {"weights_used": growth_first}
+    heading, cards = key_figures([{"name": "rank_airports", "result": custom}])
+    assert heading == f"Key figures, computed in code · custom weights · {PERIOD}"
+    heading, cards = key_figures([{"name": "explain_score", "result": explain_result("BNA", 76.7, 5, growth_first)}])
+    assert cards[0] == ("BNA score", "76.7", "Custom weights") and "custom weights" not in heading
+    _, cards = key_figures([{"name": "explain_score", "result": explain_result("AZO", 27.2, None)}])
+    assert cards[1] == ("National rank", "Not ranked", "below the peer-set threshold")
+    _, cards = key_figures([{"name": "explain_score", "result": explain_result("BNA", 74.7, 13)},
+                            {"name": "explain_score", "result": explain_result("AZO", 27.2, None)}])
+    assert cards[1] == ("AZO score", "27.2", "below the peer-set threshold")

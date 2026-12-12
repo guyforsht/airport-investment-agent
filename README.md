@@ -96,7 +96,7 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method
 
 ## How I tested it (evals)
 
-**Unit tests:** 91, run with `pytest`. They cover:
+**Unit tests:** 93, run with `pytest`. They cover:
 - the ingest parsing and checks;
 - the metrics and the score;
 - the tools, including that every result is valid JSON;
