@@ -104,7 +104,7 @@
       expect:
         mentions: [gate]
         mentions_any: ["not in", "not available", "don't have", "do not have", "doesn't include",
-                       "does not include", "not included", "no data"]
+                       "does not include", "not included", "no data", "not tracked", "not part of"]
 
 - id: no_data_forecast
   turns:

@@ -1,0 +1,73 @@
+{
+  "model": "gemini-3.8-flash",
+  "label": "answer_now_negative",
+  "summary": {
+    "case_runs_passed": 2,
+    "case_runs": 2,
+    "turns_passed": 2,
+    "turns": 2,
+    "errors": 0,
+    "tool_calls": 7,
+    "extra_calls": 0,
+    "turns_with_extra_calls": 0,
+    "number_fixes": 2,
+    "model_calls": 11,
+    "seconds": 100.7
+  },
+  "turns": [
+    {
+      "case": "negative_weight",
+      "turn": 1,
+      "question": "Rank the New England airports with a congestion weight of -50%.",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 52.8,
+        "tool_calls": 4,
+        "extra_calls": null,
+        "model_calls": 6,
+        "number_fix": true,
+        "flagged_numbers": [
+          "12.5%"
+        ],
+        "tool_errors": 1
+      },
+      "tools": [
+        "rank_airports {\"region\":\"new_england\",\"weights\":{\"congestion\":-0.5}}",
+        "rank_airports {\"region\":\"new_england\"}",
+        "rank_airports {\"region\":\"new_england\",\"weights\":{\"congestion\":0.125}}",
+        "explain_score {\"weights\":{\"congestion\":0.125},\"airport\":\"BOS\"}"
+      ],
+      "answer": "Pillar weights cannot be negative in the scoring methodology. Assuming the request is to reduce the congestion weight by 50% relative to the other pillars, the resulting weights scale to 14% Congestion and 29% each for Demand size, Growth, and Capacity pressure. Under these weights, **Boston Logan International Airport (BOS)** ranks first in New England with an expansion score of 72.7, led by its large demand size. **Bangor International Airport (BGR)** places second at 64.1 driven by strong growth, and **Portland International Jetport (PWM)** places third at 58.7 driven by capacity pressure.\n\n### New England Airport Rankings\n\n*Weights used: Demand size 29%, Growth 29%, Capacity pressure 29%, Congestion 14%.*\n\n| Rank | Airport | Score | Demand size | Growth | Capacity pressure | Congestion | Largest driver (Points) | Departing passengers |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| 1 | Boston (BOS) | 72.7 | 93.4 | 28.9 | 84.6 | 94.9 | Demand size (26.7) | 20,984,982 |\n| 2 | Bangor (BGR) | 64.1 | 36.8 | 91.2 | 63.8 | 65.1 | Growth (26.1) | 477,626 |\n| 3 | Portland (PWM) | 58.7 | 58.8 | 52.9 | 73.2 | 41.4 | Capacity pressure (20.9) | 1,280,974 |\n| 4 | New Haven (HVN)* | 58.7 | 48.7 | 78.1 | 49.3 | \u2014 | Growth (26.0) | 726,028 |\n| 5 | Hartford (BDL) | 55.0 | 76.3 | 15.8 | 79.8 | 41.2 | Capacity pressure (22.8) | 3,188,819 |\n| 6 | Burlington (BTV) | 51.1 | 47.8 | 26.8 | 63.2 | 82.6 | Capacity pressure (18.0) | 697,750 |\n| 7 | Providence (PVD) | 49.5 | 68.4 | 28.5 | 60.1 | 32.8 | Demand size (19.5) | 2,052,778 |\n| 8 | Nantucket (ACK) | 42.4 | 10.5 | 67.5 | 27.0 | 86.5 | Growth (19.3) | 157,821 |\n| 9 | Manchester (MHT) | 30.2 | 45.6 | 16.4 | 36.2 | 14.9 | Demand size (13.0) | 657,243 |\n| 10 | Worcester (ORH)* | 29.7 | 3.9 | 78.1 | 7.0 | \u2014 | Growth (26.0) | 115,969 |\n\n*\\*Flagged as low-confidence: missing the congestion pillar.*\n\n---\n\n### Top Airport Breakdown: Boston Logan (BOS)\n- **Score**: 72.7 (ranks 14th nationally among 228 peer airports).\n- **Demand size (93.4 percentile, adds 26.7 points)**: 20,984,982 departing passengers (93rd percentile).\n- **Capacity pressure (84.6 percentile, adds 24.2 points)**: 81.0% load factor (81st percentile) and 87 daily departures per runway (88th percentile).\n- **Congestion (94.9 percentile, adds 13.6 points)**: 21.0 minutes taxi-out time without de-icing (92nd percentile) and 7.2 minutes NAS delay per arrival (98th percentile).\n- **Growth (28.9 percentile, adds 8.3 points)**: 1.2% passenger change vs. 2019 (29th percentile) and -1.9% change over the last year (29th percentile).\n\n---\n\n### Sensitivity and Exclusions\n- **Sensitivity check**: When weights are shifted by 10 points up and down across 8 tested variations, Boston Logan (BOS) and Bangor (BGR) remain in the top three across all 8 variations. Portland (PWM) remains in the top three in 3 of the 8 variations, dropping out when Tweed New Haven (HVN) or Bradley (BDL) enter the top three under alternate weight shifts (such as higher growth or lower capacity pressure).\n- **Low-confidence flags**: Tweed New Haven (HVN) and Worcester Regional (ORH) lack domestic reporting for taxi-out and NAS delays from large US carriers, so their scores rely on the remaining three pillars.\n- **Excluded airports below threshold**: Regional airports with fewer than 100,000 annual departing passengers were excluded from the peer set, notably Portsmouth International at Pease (PSM, 86,109 departing passengers) and Martha's Vineyard (MVY, 84,838 departing passengers).\n\n---\n\n### Assumptions and Limits\n- **Data period and sources**: Figures cover September 2025 to August 2026 (12 months) from the Bureau of Transportation Statistics (BTS T-100 and On-Time Reporting) and OurAirports.\n- **Weight assumption**: Model weights must be non-negative; the congestion pillar was scaled to 14% alongside 29% for each of the other three pillars.\n- **Traffic scope**: Passenger volumes represent departing (enplaned) passengers, not total airport arrivals and departures.\n- **Delay scope**: Taxi-out and NAS delay metrics reflect domestic flights operated by large US carriers only.",
+      "repeat": 1
+    },
+    {
+      "case": "negative_weight",
+      "turn": 1,
+      "question": "Rank the New England airports with a congestion weight of -50%.",
+      "passed": true,
+      "error": false,
+      "failures": [],
+      "measures": {
+        "seconds": 47.9,
+        "tool_calls": 3,
+        "extra_calls": null,
+        "model_calls": 5,
+        "number_fix": true,
+        "flagged_numbers": [
+          "12.5%",
+          "12.5%"
+        ],
+        "tool_errors": 1
+      },
+      "tools": [
+        "rank_airports {\"region\":\"new_england\",\"weights\":{\"congestion\":-0.5}}",
+        "rank_airports {\"weights\":{\"congestion\":0.125},\"region\":\"new_england\"}",
+        "explain_score {\"airport\":\"BOS\",\"weights\":{\"congestion\":0.125},\"profile\":\"expansion\"}"
+      ],
+      "answer": "Because pillar weights cannot be negative, evaluating the ranking with a reduced congestion weight uses normalized weights of 29% for Demand size, 29% for Growth, 29% for Capacity pressure, and 14% for Congestion. Under these weights, Boston Logan International Airport (BOS) ranks first in New England with a score of 72.7, followed by Bangor International Airport (BGR) at 64.1 and Portland International Jetport (PWM) at 58.7.\n\n### New England Airport Rankings\n\n| Rank | Airport | Score | Demand size | Growth | Capacity pressure | Congestion | Largest contribution |\n|:---|:---|:---|:---|:---|:---|:---|:---|\n| 1 | Boston Logan (BOS) | 72.7 | 93.4 | 28.9 | 84.6 | 94.9 | Demand size (26.7 pts) |\n| 2 | Bangor (BGR) | 64.1 | 36.8 | 91.2 | 63.8 | 65.1 | Growth (26.1 pts) |\n| 3 | Portland (PWM) | 58.7 | 58.8 | 52.9 | 73.2 | 41.4 | Capacity pressure (20.9 pts) |\n| 4 | Tweed New Haven (HVN)* | 58.7 | 48.7 | 78.1 | 49.3 | \u2014 | Growth (26.0 pts) |\n| 5 | Bradley (BDL) | 55.0 | 76.3 | 15.8 | 79.8 | 41.2 | Capacity pressure (22.8 pts) |\n| 6 | Patrick Leahy Burlington (BTV) | 51.1 | 47.8 | 26.8 | 63.2 | 82.6 | Capacity pressure (18.0 pts) |\n| 7 | Rhode Island T. F. Green (PVD) | 49.5 | 68.4 | 28.5 | 60.1 | 32.8 | Demand size (19.5 pts) |\n| 8 | Nantucket Memorial (ACK) | 42.4 | 10.5 | 67.5 | 27.0 | 86.5 | Growth (19.3 pts) |\n| 9 | Manchester-Boston Regional (MHT) | 30.2 | 45.6 | 16.4 | 36.2 | 14.9 | Demand size (13.0 pts) |\n| 10 | Worcester Regional (ORH)* | 29.7 | 3.9 | 78.1 | 7.0 | \u2014 | Growth (26.0 pts) |\n\n*\\*Flagged as low-confidence: Tweed New Haven (HVN) and Worcester Regional (ORH) lack large-carrier domestic delay coverage and are missing the Congestion pillar.*\n\n### Top Airport Breakdown: Boston Logan (BOS)\nBoston Logan (BOS) ranks 14th nationally among 228 peer airports. Its score is driven by demand scale and capacity pressure:\n- **Demand size (score 93.4, 29% weight, 26.7 points):** 20,984,982 departing passengers (93rd percentile).\n- **Capacity pressure (score 84.6, 29% weight, 24.2 points):** Load factor of 81.0% (81st percentile) and 87 daily departures per runway (88th percentile).\n- **Congestion (score 94.9, 14% weight, 13.6 points):** Taxi-out time without de-icing of 21.0 minutes (92nd percentile) and 7.2 minutes of NAS delay per arrival (98th percentile).\n- **Growth (score 28.9, 29% weight, 8.3 points):** Passenger growth of 1.2% versus 2019 (29th percentile) and -1.9% over the prior year (29th percentile).\n\n### Sensitivity Analysis\nWhen each weight is moved 10 points up and down across 8 sensitivity runs:\n- The top-three ranking remains unchanged in 3 of 8 tests.\n- **Boston Logan (BOS)** and **Bangor (BGR)** stay in the top three across all 8 changes.\n- **Portland (PWM)** stays in the top three in 3 changes, and is displaced by Tweed New Haven (HVN) in 4 tests (demand size -10 points, growth +10 points, capacity pressure -10 points, congestion +10 points) and by Bradley (BDL) in 1 test (growth -10 points).\n\n### Assumptions and Limits\n- **Weights applied:** Pillar weights cannot be negative in the scoring model. The analysis used weights of 0.29 for Demand size, 0.29 for Growth, 0.29 for Capacity pressure, and 0.14 for Congestion.\n- **Data source and period:** Figures cover the twelve-month period from September 2025 to August 2026 sourced from the Bureau of Transportation Statistics (BTS T-100, BTS On-Time) and OurAirports.\n- **Traffic scope:** Passenger numbers count departing (enplaned) passengers, not total published passenger traffic. Taxi-out and NAS delays cover domestic flights by large US carriers.\n- **Excluded airports:** Airports below the 100,000 departing passenger peer-set threshold are excluded: Portsmouth Pease (PSM, 86,109 departing passengers), Martha's Vineyard (MVY, 84,838), Cape Cod Gateway (HYA, 31,460), Hanscom Field (BED, 21,842), Presque Isle (PQI, 21,439), Westerly (WST, 14,426), Block Island (BID, 14,109), Bar Harbor (BHB, 9,058), Lebanon (LEB, 8,944), Knox County (RKD, 6,544), Rutland (RUT, 4,828), Provincetown (PVC, 4,813), Augusta (AUG, 4,057), New Bedford (EWB, 2,301), and Westfield-Barnes (BAF, 1,046).",
+      "repeat": 2
+    }
+  ]
+}

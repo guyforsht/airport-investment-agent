@@ -7,6 +7,7 @@ straight from the tool results, so they show the code's numbers, not the model's
 The table functions are plain functions (a tool result in, tables out), tested in
 tests/test_app.py. The Streamlit part runs only through main().
 """
+import re
 from datetime import datetime
 from html import escape
 from numbers import Integral, Real
@@ -299,8 +300,9 @@ def top_change(base: dict, new: dict, n: int = 3) -> str:
 
 
 def markdown_safe(text: str) -> str:
-    """Streamlit reads $...$ as a formula. Escape it so '$2 billion' shows as written."""
-    return text.replace("$", r"\$")
+    """Streamlit reads $...$ as a formula: escape it, so '$2 billion' shows as written. And it shows
+    HTML as text: a <br> the model puts in a table cell, though the prompt asks it not to, becomes '; '."""
+    return re.sub(r"<br\s*/?>", "; ", text, flags=re.IGNORECASE).replace("$", r"\$")
 
 
 # ---- figures as HTML: data cards, key-figure cards, badges ------------------------------

@@ -130,7 +130,7 @@ Unmet demand cannot be observed: a passenger who found no seat leaves no record.
 - **The number check:** every number in the answer must round from a number in a tool result. "26.5 million" passes for 26,498,215; "31" does not. The model gets one rewrite, then the answer carries a warning that names the numbers.
 - **Weights** are validated in code.
 - **A bad tool call** returns an error that the model can read and correct.
-- **At most 6 model calls** per question, and 3 more for the one rewrite.
+- **At most 6 model calls** per question, and 3 more for the one rewrite. The last call carries a note to answer from the results so far, so a question that needs many lookups still gets an answer.
 
 **Evals:** 13 conversations with deterministic checks measured each change. The fixes they led to cut needless `find_airports` calls from 4 to 0, and cut answers needing a number rewrite from 13 to 5, over 28 questions on each side.
 
@@ -151,7 +151,7 @@ Unmet demand cannot be observed: a passenger who found no seat leaves no record.
 
 - **Weights are a judgment:** the sensitivity check shows which ranks survive other reasonable weights.
 - **Coverage gaps:** an airport missing a pillar is flagged low-confidence, and the missing pillar is named.
-- **Data differences:** T-100 runs 0.5% to 2.3% below airports' own counts in the checks made.
+- **Data differences:** T-100 runs 0.5% to 2.3% below airports' own counts in the checks made. In August 2026 the BTS changed Palm Beach's code from PBI to DJT in some tables only; the code counts both as DJT.
 - **The model varies** between runs in how many tools it calls. The rankings and figures do not vary, because code computes them.
 
 Each answer states its period, its sources and the limits that matter for it. The sidebar states the scope, in sections that open on demand, and the PDF report of a conversation carries the same scope with the answers.

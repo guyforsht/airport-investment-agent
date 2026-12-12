@@ -14,7 +14,7 @@ import pandas as pd
 from core.metrics import (
     KM_PER_MILE, METRICS, airport_metrics, load_tables, route_distance_breakdown, study_months, top_routes,
 )
-from core.scoring import breakdown, load_config, resolve_weights, score_airports, sensitivity
+from core.scoring import breakdown, largest_contribution, load_config, resolve_weights, score_airports, sensitivity
 
 MAX_AIRPORTS = 8  # per get_airport_metrics call, to keep results short
 MAX_ROWS = 30     # longest list a tool returns
@@ -206,12 +206,15 @@ class Toolbox:
         ranking = []
         for rank, code in enumerate(ranked.index[:top_n], start=1):
             row = ranked.loc[code]
+            largest = largest_contribution(row, used)
             ranking.append({
                 "rank": rank,
                 **self._airport(code),
                 "score": rounded(row["score"]),
                 "national_rank": national.get(code),
                 "pillar_scores": {pillar: rounded(row[f"{pillar}_score"]) for pillar in self.config["pillars"]},
+                # the pillar that drives the score: the most points, not always the highest pillar score
+                "largest_contribution": largest and {"pillar": largest["pillar"], "points": rounded(largest["points"])},
                 "departing_passengers": rounded(self.metrics.at[code, "passengers"], "passengers"),
                 "low_confidence": bool(row["low_confidence"]),
                 "missing_pillars": row["missing_pillars"],
@@ -400,7 +403,8 @@ class Toolbox:
             ),
             function_schema(
                 "rank_airports",
-                "Rank airports by score, with pillar scores, low-confidence flags and a sensitivity check. "
+                "Rank airports by score, with pillar scores, the pillar that adds the most points to each "
+                "score (largest_contribution), low-confidence flags and a sensitivity check. "
                 "Filter by region, states or a list of airports; with no filter, ranks the whole country.",
                 {"region": region, "states": states, "airports": airports, "profile": profile, "weights": weights,
                  "top_n": {"type": "integer", "description": "How many to return (default 10)"},

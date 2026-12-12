@@ -15,6 +15,11 @@ from ingest.bts_ontime import DELAY_CAUSES
 from ingest.common import DB_PATH, last_twelve_months
 
 TABLES = ["airports", "airport_months", "route_months", "ontime_months", "sources"]
+
+# Airport codes the BTS changed during the twelve months: old code -> new code. Palm Beach moved
+# from PBI to DJT in August 2026. The T-100 airport table already uses DJT for every month, but the
+# route and On-Time tables keep PBI for the months before, which would leave DJT with one month.
+CODE_CHANGES = {"PBI": "DJT"}
 KM_PER_MILE = 1.609344
 
 T100 = "BTS T-100"
@@ -56,6 +61,14 @@ def load_tables() -> dict[str, pd.DataFrame]:
     for df in tables.values():
         if "month" in df.columns:
             df["month"] = pd.to_datetime(df["month"])
+    return merge_code_changes(tables)
+
+
+def merge_code_changes(tables: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """Count an airport's old code as its new one in the route and On-Time tables (CODE_CHANGES)."""
+    tables["ontime_months"]["iata"] = tables["ontime_months"]["iata"].replace(CODE_CHANGES)
+    for column in ["origin", "dest"]:
+        tables["route_months"][column] = tables["route_months"][column].replace(CODE_CHANGES)
     return tables
 
 

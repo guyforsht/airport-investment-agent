@@ -4,7 +4,7 @@ import math
 import pandas as pd
 import pytest
 
-from core.metrics import ontime_metrics, route_distance_breakdown, traffic_metrics
+from core.metrics import merge_code_changes, ontime_metrics, route_distance_breakdown, traffic_metrics
 from ingest.common import last_twelve_months
 
 MONTHS = last_twelve_months(pd.Timestamp("2026-08-01"))  # Sep 2025 to Aug 2026
@@ -71,3 +71,14 @@ def test_long_haul_share_by_service():
     assert out.at["passenger", "long_passengers_pct"] == pytest.approx(10)
     assert out.at["cargo", "long_departures_pct"] == pytest.approx(100)
     assert math.isnan(out.at["cargo", "long_passengers_pct"])               # no passengers: no share
+
+
+def test_an_old_airport_code_counts_as_the_new_one():
+    tables = {
+        "ontime_months": pd.DataFrame({"month": MONTHS[-2:], "iata": ["PBI", "DJT"], "departures": [100, 90]}),
+        "route_months": pd.DataFrame({"month": MONTHS[-2:], "origin": ["PBI", "DJT"], "dest": ["BOS", "PBI"]}),
+    }
+    merged = merge_code_changes(tables)
+    assert list(merged["ontime_months"]["iata"]) == ["DJT", "DJT"]
+    assert list(merged["route_months"]["origin"]) == ["DJT", "DJT"]
+    assert list(merged["route_months"]["dest"]) == ["BOS", "DJT"]

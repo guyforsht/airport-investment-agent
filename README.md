@@ -96,7 +96,7 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), covers the scoring method
 
 ## How I tested it (evals)
 
-**Unit tests:** 82, run with `pytest`. They cover:
+**Unit tests:** 91, run with `pytest`. They cover:
 - the ingest parsing and checks;
 - the metrics and the score;
 - the tools, including that every result is valid JSON;
@@ -135,7 +135,7 @@ Soft measures are only reported: extra tool calls, model calls, the numbers sent
 - **`find_airports`:** the tool's description invited needless lookups, and was rewritten.
 - **What the check still sends back** are real catches, such as a weight the model computed itself.
 
-Each run's results, answers included, are saved in `evals/results/`: the two `baseline` files are the runs before the fix, `after_fix` holds the two runs after it, and `fog_before` the three runs of the runway-name case (all passed, so the prompt was left as it was).
+Each run's results, answers included, are saved in `evals/results/`: the two `baseline` files are the runs before the fix, `after_fix` holds the two runs after it, and `fog_before` the three runs of the runway-name case (all passed, so the prompt was left as it was). `prompt_tables` is the run after the prompt's table rules (11 of 13: it showed that Gemini can call a tool even when told not to), and `answer_now` the runs after the fix (13 of 13, and the negative-weight case 3 of 3).
 
 ## Limitations and what I'd do with more time
 

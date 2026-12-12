@@ -70,3 +70,17 @@ def test_long_haul_flights_add_up_across_services(toolbox):
     assert at_4000_km["all"]["long_haul_flights"] == (
         at_4000_km["passenger"]["long_haul_flights"] + at_4000_km["cargo"]["long_haul_flights"]
     )
+
+
+def test_the_driving_pillar_follows_custom_weights(toolbox):
+    heavy_congestion = {"demand_size": 1, "growth": 0, "capacity_pressure": 1, "congestion": 3}
+    result = toolbox.call("rank_airports", {"states": ["FL"], "weights": heavy_congestion})
+    first = result["ranking"][0]
+    assert first["iata"] == "MCO"
+    assert max(first["pillar_scores"], key=first["pillar_scores"].get) == "demand_size"  # highest pillar score
+    assert first["largest_contribution"]["pillar"] == "congestion"  # but congestion adds the most points
+
+
+def test_palm_beach_keeps_its_months_under_the_old_code(toolbox):
+    # The On-Time data has PBI until July 2026 and DJT from August: both count as DJT.
+    assert toolbox.metrics.at["DJT", "ontime_coverage_pct"] > 80

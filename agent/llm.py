@@ -43,14 +43,18 @@ class LLM:
         self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key, max_retries=5, timeout=90)
         self.model = settings.model
 
-    def complete(self, messages: list[dict], tools: list[dict]) -> dict:
+    def complete(self, messages: list[dict], tools: list[dict], answer_only: bool = False) -> dict:
         """One model call. Returns the message as a plain dict, ready to append to the conversation.
 
         The whole message is kept, not only its text and tool calls: Gemini adds a
         signature to its tool calls and expects it back on the next call.
+        answer_only: the model must answer in text and may not call a tool. The tools are still
+        sent, because the conversation already holds tool calls. Gemini does not always obey it,
+        so agent.py also adds a note to the conversation (ANSWER_NOW).
         """
         response = self.client.chat.completions.create(
             model=self.model, messages=messages, tools=tools, temperature=0,
+            tool_choice="none" if answer_only else "auto",
         )
         return response.choices[0].message.model_dump(exclude_none=True)
 

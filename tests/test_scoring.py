@@ -6,7 +6,8 @@ import pandas as pd
 import pytest
 
 from core.scoring import (
-    breakdown, combine, percentile_against, resolve_weights, score_airports, sensitivity, shifted_weights,
+    breakdown, combine, largest_contribution, percentile_against, resolve_weights, score_airports, sensitivity,
+    shifted_weights,
 )
 
 CONFIG = {
@@ -87,3 +88,22 @@ def test_sensitivity_reports_each_change():
     assert result["top"] == ["BBB"]
     assert result["tried"] == 4  # two pillars, each moved up and down
     assert result["stays_in_top"]["BBB"] == result["held"]
+
+
+def test_the_largest_contribution_follows_the_weights_not_the_highest_pillar():
+    row = pd.Series({"weight_with_data": 1.0, "demand_size_score": 90.0, "capacity_pressure_score": 50.0})
+    assert largest_contribution(row, {"demand_size": 0.2, "capacity_pressure": 0.8}) == {
+        "pillar": "capacity_pressure", "points": pytest.approx(40)}
+    missing = pd.Series({"weight_with_data": 0.2, "demand_size_score": 90.0, "capacity_pressure_score": np.nan})
+    assert largest_contribution(missing, {"demand_size": 0.2, "capacity_pressure": 0.8}) == {
+        "pillar": "demand_size", "points": pytest.approx(90)}  # its one pillar, at full weight
+
+
+def test_the_largest_contribution_agrees_with_the_breakdown():
+    metrics = made_up_metrics()
+    weights = {"demand_size": 0.3, "capacity_pressure": 0.7}
+    scored = score_airports(metrics, CONFIG, weights)
+    for iata in metrics.index:
+        parts = [p for p in breakdown(scored, metrics, iata, CONFIG, weights)["pillars"] if p["contribution"] is not None]
+        top = max(parts, key=lambda p: p["contribution"])
+        assert largest_contribution(scored.loc[iata], weights) == {"pillar": top["pillar"], "points": pytest.approx(top["contribution"])}

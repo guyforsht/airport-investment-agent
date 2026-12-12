@@ -38,6 +38,7 @@ def test_helpers():
     assert metric_label("unknown_metric") == "unknown_metric"
     assert percent(0.4) == 40 and percent(0.25) == 25 and percent(None) is None
     assert markdown_safe("from $2 to $3 billion") == r"from \$2 to \$3 billion"
+    assert markdown_safe("| 6.8 min<br>15.3 min<BR/>2 |") == "| 6.8 min; 15.3 min; 2 |"  # Streamlit shows <br> as text
 
 
 def test_errors_and_unknown_tools_have_no_tables():

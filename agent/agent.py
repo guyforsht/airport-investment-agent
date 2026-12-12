@@ -25,6 +25,11 @@ FIX_REQUEST = (
 )
 WARNING = "\n\n> Warning: these numbers could not be checked against the data: {numbers}."
 OUT_OF_CALLS = "I could not finish this answer within the limit of model calls. Please ask a narrower question."
+# Sent with the last allowed call only, and not kept in the conversation. Gemini sometimes calls a
+# tool even when told not to by the API (tool_choice), or when sent no tools; this note works.
+ANSWER_NOW = {"role": "user", "content": (
+    "[call limit] No more tool calls. Answer now from the tool results above, and say what you could not look up."
+)}
 
 
 @dataclass
@@ -48,10 +53,13 @@ def evidence(messages: list[dict]) -> list[str]:
 def run_until_answer(messages: list[dict], llm, toolbox, tool_calls: list[dict], max_calls: int) -> str:
     """Call the model, run the tools it asks for, and repeat until it answers in text.
 
-    Appends every message to `messages` and every tool call to `tool_calls`.
+    Appends every message to `messages` and every tool call to `tool_calls`. The last allowed call
+    may not use tools, so the model answers from the results it has instead of running out of calls.
     """
-    for _ in range(max_calls):
-        message = llm.complete([{"role": "system", "content": SYSTEM_PROMPT}, *messages], toolbox.schemas)
+    for call_number in range(1, max_calls + 1):
+        last = call_number == max_calls
+        conversation = [{"role": "system", "content": SYSTEM_PROMPT}, *messages, *([ANSWER_NOW] if last else [])]
+        message = llm.complete(conversation, toolbox.schemas, answer_only=last)
         messages.append(message)
         calls = message.get("tool_calls") or []
         if not calls:

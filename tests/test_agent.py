@@ -1,7 +1,7 @@
 """Tests for agent/agent.py, with a scripted model and fake tools: no API key, no database."""
 import json
 
-from agent.agent import CHECK_NOTE, OUT_OF_CALLS, ask
+from agent.agent import ANSWER_NOW, CHECK_NOTE, OUT_OF_CALLS, ask
 
 
 class ScriptedLLM:
@@ -10,9 +10,11 @@ class ScriptedLLM:
     def __init__(self, *replies: dict):
         self.replies = list(replies)
         self.received: list[list[dict]] = []
+        self.answer_only: list[bool] = []  # per call: was the model told to answer without tools?
 
-    def complete(self, messages, tools):
+    def complete(self, messages, tools, answer_only=False):
         self.received.append(messages)
+        self.answer_only.append(answer_only)
         return self.replies.pop(0)
 
 
@@ -74,6 +76,16 @@ def test_a_follow_up_can_use_earlier_tool_results():
     second = ask("Say that again?", first.messages, ScriptedLLM(text("It was 24.7 minutes.")), FakeToolbox())
     assert second.unverified == []
     assert [m["role"] for m in second.messages].count("user") == 2
+
+
+def test_the_last_allowed_call_must_answer_from_the_results_it_has():
+    llm = ScriptedLLM(*[tool_call("find_airports", {}, f"call_{i}") for i in range(5)], text("Taxi-out is 24.7 minutes."))
+    reply = ask("A question that takes many lookups", [], llm, FakeToolbox())
+    assert reply.text == "Taxi-out is 24.7 minutes."
+    assert llm.answer_only == [False, False, False, False, False, True]
+    assert llm.received[-1][-1] == ANSWER_NOW  # the note goes with the last call only
+    assert all(ANSWER_NOW not in sent for sent in llm.received[:-1])
+    assert ANSWER_NOW not in reply.messages  # and is not kept for the next question
 
 
 def test_a_model_that_never_stops_calling_tools_is_cut_off():

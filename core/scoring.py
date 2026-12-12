@@ -142,6 +142,19 @@ def breakdown(scored: pd.DataFrame, metrics: pd.DataFrame, iata: str, config: di
     }
 
 
+def largest_contribution(row: pd.Series, weights: dict[str, float]) -> dict | None:
+    """The pillar that adds the most points to one airport's score, as breakdown computes them:
+    pillar score x weight, the weights scaled up for missing pillars. With unequal weights it is
+    often not the pillar with the highest score. None when the airport has no pillar with data."""
+    total = row["weight_with_data"]
+    points = {pillar: weight / total * row[f"{pillar}_score"]
+              for pillar, weight in weights.items() if pd.notna(row[f"{pillar}_score"]) and total > 0}
+    if not points:
+        return None
+    pillar = max(points, key=points.get)
+    return {"pillar": pillar, "points": points[pillar]}
+
+
 def shifted_weights(weights: dict[str, float], pillar: str, step: float) -> dict[str, float] | None:
     """Move one pillar's weight by `step` and scale the others so the total stays 1.
 
