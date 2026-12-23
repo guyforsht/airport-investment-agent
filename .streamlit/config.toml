@@ -12,7 +12,7 @@ baseRadius = "0.9rem"
 showSidebarBorder = false
 
 [client]
-toolbarMode = "minimal"  # hide the developer menu (Deploy, settings) from the reviewer's view
+toolbarMode = "minimal"  # hide the developer menu (Deploy, settings) from the user's view
 
 [browser]
-gatherUsageStats = false  # Streamlit sends no usage data from the reviewer's machine
+gatherUsageStats = false  # Streamlit sends no usage data from the user's machine

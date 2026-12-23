@@ -25,7 +25,7 @@ from core.scoring import load_config
 from report import conversation_pdf
 
 TITLE = "Airport Investment Agent"
-EXAMPLES = [  # the four questions from the assignment
+EXAMPLES = [  # example questions
     "Which airports in New England are strong candidates for terminal expansion?",
     "Compare LA and Santa Ana airport congestion levels.",
     "What is the percentage of long haul flights out of Anchorage airport?",
@@ -722,7 +722,7 @@ def main() -> None:
     if not st.session_state.turns:
         intro = st.empty()
         with intro.container(key="examples"):  # the key gives the CSS a class to style these buttons as cards
-            st.markdown("**Try a question from the brief:**")
+            st.markdown("**Try an example question:**")
             for row in range(0, len(EXAMPLES), 2):  # rows of two, so a phone stacks them in order
                 for column, example in zip(st.columns(2), EXAMPLES[row:row + 2]):
                     if column.button(example, width="stretch", wrap=True):

@@ -1,4 +1,4 @@
-# Airport Investment Intelligence Agent
+# Airport Investment Analysis Agent
 
 A chat agent that helps an analyst find US airports where a terminal expansion or renovation is most likely to pay off. It ranks and compares airports with a deterministic score built from public federal data, and a language model explains the results in plain language.
 
@@ -6,7 +6,7 @@ The design document, [docs/DESIGN.md](docs/DESIGN.md), explains the scoring meth
 
 ## What it does
 
-Ask it questions like these, the four from the brief, or new ones:
+Ask it questions like these, or new ones:
 
 - Which airports in New England are strong candidates for terminal expansion?
 - Compare LA and Santa Ana airport congestion levels.
@@ -87,10 +87,10 @@ user ──► app.py or cli.py ──► agent/agent.py: ask() ◄──► Gem
 ## How I tested it
 
 - **93 unit tests** (`pytest`, no model needed): ingest, metrics, scoring, tools, the number check, the agent loop with a scripted model, and the UI.
-- **Evals:** [evals/cases.yaml](evals/cases.yaml) holds 13 conversations: the four questions from the brief with follow-ups, and ambiguous, no-data, "right now", off-topic and rule-breaking requests. Each answer must call the expected tool, contain the expected words and pass the number check. The checks are deterministic, with no model as judge.
+- **Evals:** [evals/cases.yaml](evals/cases.yaml) holds 13 conversations: four core questions with follow-ups, and ambiguous, no-data, "right now", off-topic and rule-breaking requests. Each answer must call the expected tool, contain the expected words and pass the number check. The checks are deterministic, with no model as judge.
 - **What they changed:** one fix the evals pointed to cut the answers the number check sent back from 13 to 5, and needless lookups from 4 to 0, with 28 of 28 questions passing before and after. The latest run passes 13 of 13. Every run is saved in `evals/results/`.
 
-## Limitations and what I'd do with more time
+## Limitations and next steps
 
 - **The limits of the data and the method**, and what each one costs, are in the trade-offs table of [docs/DESIGN.md](docs/DESIGN.md).
 - **The snapshot ages.** Every answer states its period. Next step: a scheduled refresh.

@@ -16,7 +16,7 @@
 # ideal_tool_calls is a soft measure, reported and never failed: the fewest tool calls the
 # question needs. Calls above it are counted as extra calls.
 
-# ---- The four questions from the assignment ------------------------------------------
+# ---- Core questions ------------------------------------------------------------------
 
 - id: new_england_expansion
   turns:
