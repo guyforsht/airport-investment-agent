@@ -84,7 +84,7 @@ The conversation kept between turns includes the tool calls and results, so a fo
 
 ```mermaid
 flowchart LR
-    R["8 raw metrics<br/>per airport, 12 months"] --> P["Percentile 0-100<br/>against 228 peer airports"]
+    R["7 raw metrics<br/>per airport, 12 months"] --> P["Percentile 0-100<br/>against 228 peer airports"]
     P --> PL["4 pillar scores<br/>average of their metrics"]
     PL --> S["Score 0-100<br/>weighted sum"]
     W["Weights<br/>a profile, or the user's"] --> S
